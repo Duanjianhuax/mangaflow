@@ -18,8 +18,9 @@ echo "==> 构建并启动容器"
 docker compose up -d --build
 
 echo "==> 等待服务就绪"
+# backend 不映射宿主机端口（避免撞 8081 filebrowser），健康检查走容器内
 for i in $(seq 1 30); do
-  if curl -fsS -m 2 http://127.0.0.1:8081/actuator/health >/dev/null 2>&1; then
+  if docker compose exec -T backend wget -qO- http://127.0.0.1:8081/actuator/health 2>/dev/null | grep -q UP; then
     echo "    后端 OK"
     break
   fi
@@ -27,7 +28,7 @@ for i in $(seq 1 30); do
   [ "$i" = "30" ] && echo "    !! 后端 60 秒未就绪，查看日志：docker compose logs --tail=100 backend"
 done
 
-curl -fsS -m 3 -o /dev/null http://127.0.0.1:8088/ && echo "    前端 OK" || echo "    !! 前端未响应：docker compose logs --tail=50 frontend"
+curl -fsS -m 3 -o /dev/null http://127.0.0.1:8390/ && echo "    前端 OK" || echo "    !! 前端未响应：docker compose logs --tail=50 frontend"
 
 echo "==> 容器状态"
 docker compose ps

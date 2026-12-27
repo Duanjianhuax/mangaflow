@@ -52,7 +52,7 @@ npm run dev
 ### 方式二：Docker 一键起（MySQL + Redis + Nginx）
 
 ```bash
-docker compose up -d --build     # 前端 http://localhost:8088 ，后端 http://localhost:8081
+docker compose up -d --build     # 前端 http://localhost:8390（后端仅内网，由前端反代 /api）
 ```
 
 ### 接入真实大模型

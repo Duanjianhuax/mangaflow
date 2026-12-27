@@ -48,8 +48,9 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    ports:
-      - "127.0.0.1:8081:8081"
+    # 不映射宿主机端口：仅 compose 内网，由 mf-frontend 反代，避免撞宿主机 8081(filebrowser)
+    expose:
+      - "8081"
     restart: unless-stopped
 
   frontend:
@@ -58,7 +59,7 @@ services:
     depends_on:
       - backend
     ports:
-      - "127.0.0.1:8088:80"
+      - "8390:80"
     restart: unless-stopped
 
 volumes:
