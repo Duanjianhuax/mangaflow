@@ -1,6 +1,6 @@
 # 上线部署（https://mf.t8g.duanjianhua666.xyz）
 
-目标：把本项目部署到自有腾讯云服务器（119.45.24.228），对外地址 **https://mf.t8g.duanjianhua666.xyz**。
+目标：把本项目部署到自有腾讯云服务器（<your-server-ip>），对外地址 **https://mf.t8g.duanjianhua666.xyz**。
 
 ## 架构
 
@@ -25,13 +25,13 @@ DNSPod 添加记录（若 `*.t8g` 通配记录已存在，可跳过）：
 
 | 主机记录 | 类型 | 值 |
 | --- | --- | --- |
-| `mf.t8g` | A | `119.45.24.228` |
+| `mf.t8g` | A | `<your-server-ip>` |
 
 ### 2. 部署容器
 
 ```bash
 ssh <你的服务器>            # 建议用非 root 账号 + docker 组
-git clone https://t8g.duanjianhua666.xyz/git/duanjianhua666/mangaflow.git
+git clone https://<your-git-host>/<you>/mangaflow.git
 cd mangaflow
 bash deploy/deploy.sh        # 自动 git pull / 建 .env / 构建启动 / 健康检查
 ```

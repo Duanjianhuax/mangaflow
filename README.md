@@ -132,3 +132,7 @@ mangaflow/
 - RAG：3 段召回 + 引用编号，召回为空时明确说"知识库没有相关信息"
 
 详细设计说明见 `CLAUDE.md`（项目约定与 AI Coding 工作流）与源码注释。
+
+## License
+
+MIT © Duanjianhuax
