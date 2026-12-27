@@ -1,0 +1,17 @@
+---
+description: MangaFlow 项目规则（Cursor 版，与 CLAUDE.md 同源）
+alwaysApply: true
+---
+
+# MangaFlow 编码规则
+
+- 技术栈：Java 17 + Spring Boot 3.2 + MyBatis-Plus + MySQL/Redis；React 18 + TS + Vite + AntD5 + TanStack Query。
+- 分层严格：controller 只做参数校验与响应包装；业务在 service；SQL 在 mapper。
+- 多租户：访问 drama 及子资源必须先 `dramaService.require(id)`。
+- 响应：统一 `ApiResponse<T>`；异常抛 `BizException`，不返回 null。
+- 出入参用 `record`，不暴露 entity。
+- ThreadLocal（`UserContext`）不进线程池；异步统一用 `aiExecutor`。
+- 写操作后 evict 缓存 key。
+- 禁止硬编码密钥；日志不打 token/密码/SQL 明细。
+- 改完必须跑：`mvn -q -B test` 与 `npm run build`。
+- 不允许自行修改：表结构、接口签名、Security 配置、依赖清单。

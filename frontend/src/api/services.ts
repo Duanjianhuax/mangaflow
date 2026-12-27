@@ -1,0 +1,63 @@
+import { http } from './http'
+import type {
+  ChatResp,
+  CharacterAsset,
+  Dashboard,
+  Drama,
+  GenTask,
+  KbDoc,
+  LoginResp,
+  PageResult,
+  ScriptVersion,
+  User,
+} from './types'
+
+export const authApi = {
+  login: (username: string, password: string) =>
+    http.post<any, LoginResp>('/auth/login', { username, password }),
+  me: () => http.get<any, User>('/auth/me'),
+}
+
+export const dramaApi = {
+  page: (params: { page?: number; size?: number; keyword?: string; status?: string }) =>
+    http.get<any, PageResult<Drama>>('/dramas', { params }),
+  detail: (id: number | string) => http.get<any, Drama>(`/dramas/${id}`),
+  create: (body: { title: string; genre?: string; style?: string; synopsis?: string }) =>
+    http.post<any, Drama>('/dramas', body),
+  updateStatus: (id: number, status: string) =>
+    http.patch<any, void>(`/dramas/${id}/status`, { status }),
+  characters: (id: number | string) =>
+    http.get<any, CharacterAsset[]>(`/dramas/${id}/characters`),
+  addCharacter: (id: number | string, body: Partial<CharacterAsset>) =>
+    http.post<any, CharacterAsset>(`/dramas/${id}/characters`, body),
+}
+
+export const scriptApi = {
+  versions: (dramaId: number | string) =>
+    http.get<any, ScriptVersion[]>(`/dramas/${dramaId}/scripts`),
+}
+
+export const taskApi = {
+  page: (params: { page?: number; size?: number; dramaId?: number; status?: string }) =>
+    http.get<any, PageResult<GenTask>>('/tasks', { params }),
+  create: (body: {
+    dramaId: number
+    type: 'IMAGE' | 'VIDEO'
+    prompt: string
+    episodeNo?: number
+    count?: number
+    paramsJson?: string
+  }) => http.post<any, GenTask[]>('/tasks', body),
+  retry: (id: number) => http.post<any, void>(`/tasks/${id}/retry`),
+  cancel: (id: number) => http.post<any, void>(`/tasks/${id}/cancel`),
+}
+
+export const adApi = {
+  dashboard: (days: number) => http.get<any, Dashboard>('/ad/dashboard', { params: { days } }),
+}
+
+export const kbApi = {
+  docs: () => http.get<any, KbDoc[]>('/kb/docs'),
+  chat: (question: string) => http.post<any, ChatResp>('/kb/chat', { question }),
+  search: (q: string, topK = 5) => http.get<any, any[]>('/kb/search', { params: { q, topK } }),
+}
