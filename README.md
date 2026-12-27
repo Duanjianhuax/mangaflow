@@ -1,5 +1,11 @@
 # MangaFlow · AI 漫剧生产与短剧投流一体化平台
 
+[![CI](https://github.com/Duanjianhuax/manggaflow/actions/workflows/ci.yml/badge.svg)](https://github.com/Duanjianhuax/manggaflow/actions/workflows/ci.yml)
+![Java](https://img.shields.io/badge/Java-17-blue)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.2.5-6DB33F)
+![React](https://img.shields.io/badge/React-18-61DAFB)
+![License](https://img.shields.io/badge/License-MIT-yellow)
+
 **在线演示：<https://mf.t8g.duanjianhua666.xyz/>** 　·　 账号 `admin` / 密码 `123456`
 
 `spring-boot` · `react` · `typescript` · `sse` · `rag` · `mcp` · `ai-agent`
