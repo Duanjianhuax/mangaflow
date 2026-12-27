@@ -1,4 +1,6 @@
-# MangaFlow · AI 漫剧生产与短剧投流一体化平台
+# MangaFlow · AI Comic-Drama Production & Short-Drama Ad Platform
+
+[English](README.md) ｜ [简体中文](./README.zh-CN.md)
 
 [![CI](https://github.com/Duanjianhuax/mangaflow/actions/workflows/ci.yml/badge.svg)](https://github.com/Duanjianhuax/mangaflow/actions/workflows/ci.yml)
 ![Java](https://img.shields.io/badge/Java-17-blue)
@@ -6,62 +8,62 @@
 ![React](https://img.shields.io/badge/React-18-61DAFB)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
-**在线演示：<https://mf.t8g.duanjianhua666.xyz/>** 　·　 账号 `admin` / 密码 `123456`
+**Live demo: <https://mf.t8g.duanjianhua666.xyz/>** · Login `admin` / `123456`
 
 `spring-boot` · `react` · `typescript` · `sse` · `rag` · `mcp` · `ai-agent`
 
-面向 AIGC 短剧/漫剧团队的全栈演示项目：**AI 漫剧工业化制作 + 短剧全平台投流变现**一体化平台。
-后端 Spring Boot 3 + React 18，自带零依赖启动模式，**不装 MySQL/Redis 也能一条命令跑起来**。
+A full-stack demo for AIGC short-drama / comic-drama teams: an all-in-one platform for **AI-driven comic-drama production** and **multi-platform ad buying & monetization**.
+Backend Spring Boot 3 + React 18, with a zero-dependency start mode — **runs with a single command without MySQL/Redis**.
 
-![投流看板](docs/screenshots/01-dashboard.png)
+![Ad dashboard](docs/screenshots/01-dashboard.png)
 
-| 剧本工作台（SSE 流式分镜） | AI 运营助手（RAG 带引用） |
+| Script workbench (SSE streaming storyboard) | AI assistant (RAG with citations) |
 | --- | --- |
-| ![工作台](docs/screenshots/02-workbench.png) | ![AI 助手](docs/screenshots/03-assistant.png) |
+| ![Workbench](docs/screenshots/02-workbench.png) | ![AI assistant](docs/screenshots/03-assistant.png) |
 
-| 生产任务中心（状态机） |
+| Production task center (state machine) |
 | --- |
-| ![任务中心](docs/screenshots/04-tasks.png) |
+| ![Task center](docs/screenshots/04-tasks.png) |
 
-## 技术栈
+## Tech stack
 
-| 层 | 选型 |
+| Layer | Choices |
 | --- | --- |
-| 后端 | Java 17、Spring Boot 3.2.5、Spring Security + JWT、MyBatis-Plus 3.5.7、MySQL 8 / H2、Redis / 本地缓存、SpringDoc |
-| 前端 | React 18、TypeScript、Vite 5、Ant Design 5、TanStack Query 5、Zustand、ECharts 5 |
-| AI | LlmClient 网关（mock / OpenAI 兼容：豆包·DeepSeek·GPT）、SSE 流式、轻量 RAG（切分→向量→余弦召回）、MCP Server |
-| 部署 | Docker Compose（MySQL + Redis + 后端 + Nginx 前端）、健康检查、traceId 日志 |
+| Backend | Java 17, Spring Boot 3.2.5, Spring Security + JWT, MyBatis-Plus 3.5.7, MySQL 8 / H2, Redis / local cache, SpringDoc |
+| Frontend | React 18, TypeScript, Vite 5, Ant Design 5, TanStack Query 5, Zustand, ECharts 5 |
+| AI | LlmClient gateway (mock / OpenAI-compatible: Doubao·DeepSeek·GPT), SSE streaming, lightweight RAG (chunk → embed → cosine recall), MCP Server |
+| Deploy | Docker Compose (MySQL + Redis + backend + Nginx frontend), health checks, traceId logging |
 
-## 快速开始
+## Quick start
 
-### 方式零：直接看线上版（最快）
+### Option 0: view the live site (fastest)
 
-<https://mf.t8g.duanjianhua666.xyz/> — 已部署版本，`admin / 123456` 登录，无需任何环境。
+<https://mf.t8g.duanjianhua666.xyz/> — deployed version, log in with `admin / 123456`, no setup required.
 
-### 方式一：本地零依赖（推荐用来本地调试）
+### Option 1: local zero-dependency (recommended for local dev)
 
 ```bash
-# 1. 后端（H2 内存库，启动即有演示数据）
+# 1. Backend (H2 in-memory DB, demo data on startup)
 cd backend
 JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-17.jdk/Contents/Home mvn spring-boot:run
-# 端口 8081，Swagger: http://localhost:8081/swagger-ui.html
+# port 8081, Swagger: http://localhost:8081/swagger-ui.html
 
-# 2. 前端
+# 2. Frontend
 cd frontend
 npm install
 npm run dev
 # http://localhost:5173
 ```
 
-默认账号：`admin / 123456`（管理员）、`producer / 123456`（制作人）、`buyer / 123456`（投手）。
+Default accounts: `admin / 123456` (admin), `producer / 123456` (producer), `buyer / 123456` (ad buyer).
 
-### 方式二：Docker 一键起（MySQL + Redis + Nginx）
+### Option 2: Docker one-liner (MySQL + Redis + Nginx)
 
 ```bash
-docker compose up -d --build     # 前端 http://localhost:8390（后端仅内网，由前端反代 /api）
+docker compose up -d --build     # frontend http://localhost:8390 (backend is internal-only, /api proxied by frontend)
 ```
 
-### 接入真实大模型
+### Connect a real LLM
 
 ```bash
 AI_PROVIDER=openai \
@@ -71,73 +73,73 @@ AI_API_KEY=sk-xxx \
 mvn spring-boot:run
 ```
 
-> 默认 `AI_PROVIDER=mock`：内置模拟模型按同样的分镜 JSON 结构流式输出，没 Key 也能完整演示链路。
+> Defaults to `AI_PROVIDER=mock`: a built-in mock model streams the same storyboard JSON shape, so the whole flow works without any key.
 
-## 功能地图
+## Feature map
 
-> **生成能力的边界（如实说明）**：文生图 / 文生视频**未接真实模型**，任务执行体返回的是占位图（`picsum.photos`），用于把「批量建任务 → 状态机推进 → 失败重试 → 成本 credits」这条编排链路跑通。
-> 真实接入的位置已经预留：任务执行体与 `LlmClient` 都是 provider 层可插拔，换成即梦 / Seedance / SDXL 时只需填一个实现，另需补三件事——素材落对象存储、异步回调幂等键、单次成本入 credits 台账。
-> 之所以刻意不接：生成是按次计费 + 异步长任务，接进来会引入 Key 管理、回调、审核与重试成本，而本项目要演示的是**编排与工程约束**，不是模型效果。
+> **Scope of generation (stated honestly)**: text-to-image / text-to-video are **not wired to real models**; the task executor returns placeholder images (`picsum.photos`) to exercise the full orchestration chain — "batch-create tasks → state machine → retries on failure → cost credits".
+> The real integration points are ready: the task executor and `LlmClient` are pluggable at the provider layer — switching to Jimeng / Seedance / SDXL means implementing one class, plus three things: store assets in object storage, idempotency keys for async callbacks, and per-call cost in the credits ledger.
+> It's deliberately left un-wired: generation is billed per call and is long-running + async, bringing in key management, callbacks, moderation and retry costs. What this project demonstrates is **orchestration and engineering constraints**, not model quality.
 
-| 模块 | 能力 | 关键技术点 |
+| Module | Capability | Key techniques |
 | --- | --- | --- |
-| 投流看板 | 消耗/回收/ROI/CPA/CTR 趋势、平台对比 | SQL 聚合下推、读多写少缓存 5 分钟 |
-| 漫剧项目 | 项目 CRUD、状态机、角色资产库 | 多租户隔离、逻辑删除、角色一致性（prompt+seed+参考图） |
-| 剧本工作台 | AI 流式生成 8 分镜、自动落库版本、分镜表实时渲染 | SSE + 独立线程池 + 客户端断开即停 + 每分钟限流 |
-| 生产任务 | 批量建任务、状态机、失败重试/取消 | 定时扫描 + CAS 抢占 + 缓存分布式锁 |
-| AI 运营助手 | 知识库 RAG 问答，回答带引用编号 | 切分/向量化/余弦召回/引用拼装 |
-| MCP Server | 把平台能力暴露给 Cursor / Claude Code | MCP 协议 + 工具描述工程 |
+| Ad dashboard | Spend / revenue / ROI / CPA / CTR trends, platform comparison | SQL aggregation pushdown, read-heavy 5-min cache |
+| Comic-drama projects | Project CRUD, state machine, character asset library | Multi-tenant isolation, logical delete, character consistency (prompt + seed + reference image) |
+| Script workbench | AI streams 8 storyboards, auto-saves versions, live storyboard table | SSE + dedicated thread pool + stop on client disconnect + per-minute rate limit |
+| Production tasks | Batch task creation, state machine, retry/cancel on failure | Scheduled scan + CAS preemption + cache-based distributed lock |
+| AI assistant | Knowledge-base RAG Q&A, answers with citation numbers | Chunk / embed / cosine recall / citation assembly |
+| MCP Server | Exposes platform capabilities to Cursor / Claude Code | MCP protocol + tool-description engineering |
 
-## 目录结构
+## Project layout
 
 ```
 mangaflow/
 ├── backend/                  # Spring Boot 3
 │   ├── src/main/java/com/mangaflow/
-│   │   ├── ai/               # LlmClient 网关、Prompt 模板、RAG
-│   │   ├── cache/            # 缓存抽象：local / redis 双实现
-│   │   ├── common/           # 统一响应、业务异常、全局异常处理
-│   │   ├── config/           # 安全链、跨域、分页、线程池、traceId
+│   │   ├── ai/               # LlmClient gateway, prompt templates, RAG
+│   │   ├── cache/            # cache abstraction: local / redis
+│   │   ├── common/           # unified response, business exceptions, global handler
+│   │   ├── config/           # security chain, CORS, pagination, thread pool, traceId
 │   │   ├── controller/ service/ mapper/ entity/ dto/
-│   │   └── security/         # JWT、登录上下文
+│   │   └── security/         # JWT, login context
 │   ├── src/main/resources/db/schema.sql
 │   └── Dockerfile
 ├── frontend/                 # React 18 + TS
 │   ├── src/api|components|pages|store|hooks
-│   ├── nginx.conf            # SSE 关闭缓冲的坑就写在这里
+│   ├── nginx.conf            # the SSE buffering pitfall lives here
 │   └── Dockerfile
-├── mcp-server/               # Node MCP Server（给 AI 编码工具用）
+├── mcp-server/               # Node MCP Server (for AI coding tools)
 ├── docs/screenshots/
 ├── docker-compose.yml
-├── CLAUDE.md                 # AI Coding 项目宪法
+├── CLAUDE.md                 # AI coding project constitution
 └── .cursor/rules/mangaflow.mdc
 ```
 
-## 自动化测试
+## Automated tests
 
-两层测试，分别守住「代码契约」和「线上可用」：
+Two layers, guarding "code contract" and "production availability" respectively:
 
-| 层 | 位置 | 怎么跑 | 覆盖 |
+| Layer | Location | How to run | Coverage |
 | --- | --- | --- | --- |
-| 接口集成测试 | `backend/src/test/java/` | `cd backend && mvn test` | 15 个用例：认证 4 / 漫剧 CRUD + 状态机 + 入参校验 4 / 角色资产 1 / 投流看板 1 / 任务中心 1 / RAG 3 / SSE 端到端 1 |
-| 线上回归 | `scripts/smoke_test.py` | `BASE=https://你的域名/api/v1 python3 scripts/smoke_test.py` | 25 项：打真实环境，连 nginx、MySQL、大模型 Key 一起验 |
+| Integration tests | `backend/src/test/java/` | `cd backend && mvn test` | 15 cases: auth 4 / drama CRUD + state machine + validation 4 / character assets 1 / ad dashboard 1 / task center 1 / RAG 3 / SSE end-to-end 1 |
+| Live regression | `scripts/smoke_test.py` | `BASE=https://your-domain/api/v1 python3 scripts/smoke_test.py` | 25 items: hits the real environment, validating nginx, MySQL and the LLM key together |
 
-测试设计上的三个取舍：
+Three design trade-offs in the tests:
 
-- **不依赖外部服务**：`application-test.yml` 用 H2 内存库 + 内置 `MockLlmClient`，`mvn test` 离线可跑，不需要 MySQL/Redis/API Key；
-- **SSE 必须用真实端口**：MockMvc 只能拿到「异步已启动」，拿不到真实分帧顺序，所以 `ScriptSseIntegrationTest` 用 `RANDOM_PORT` 起真 Tomcat 跑 HTTP 流；
-- **线上事故写成用例**：`KbIndexRebuildTest` 固化了一次真实事故——RAG 索引在进程内存、重启即丢，而初始化逻辑在「库中已有数据」时直接 return 跳过建索引，导致线上 AI 助手永远回答「知识库里没有相关材料」。用例做法是清空内存索引（等价重启）→ 再跑一次初始化 → 断言检索与引用恢复。
+- **No external services**: `application-test.yml` uses an H2 in-memory DB + built-in `MockLlmClient`, so `mvn test` runs offline — no MySQL/Redis/API key needed;
+- **SSE needs a real port**: MockMvc only reports "async started", not the real frame ordering, so `ScriptSseIntegrationTest` spins up a real Tomcat with `RANDOM_PORT` and runs the HTTP stream;
+- **Production incidents become test cases**: `KbIndexRebuildTest` pins down a real incident — the RAG index lived in process memory and was lost on restart, while the init logic returned early when "data already exists in DB", skipping index rebuild, so the live AI assistant always answered "no relevant material in the knowledge base". The test empties the in-memory index (equivalent to a restart) → runs init again → asserts retrieval and citations recover.
 
-## 已实测通过的关键行为
+## Verified key behaviors
 
-- 登录 → JWT → 受保护接口 401/200 正确
-- SSE 生成：150+ 个 delta 事件流式到达，`done` 后自动落库为新版本（JSON 合法、8 分镜）
-- 客户端中途断开：服务端停止消耗模型 token，且不产生半截版本
-- 任务：`PENDING → RUNNING → SUCCESS/FAILED`，8% 失败率可重试，取消/重试均生效
-- 看板：7/14/30 天聚合正确，缓存命中后第二次查询走缓存
-- RAG：3 段召回 + 引用编号，召回为空时明确说"知识库没有相关信息"
+- Login → JWT → protected endpoints return 401/200 correctly
+- SSE generation: 150+ delta events stream in; after `done` it auto-saves as a new version (valid JSON, 8 storyboards)
+- Client disconnect mid-stream: server stops consuming model tokens and produces no half-baked version
+- Tasks: `PENDING → RUNNING → SUCCESS/FAILED`, 8% failure rate is retryable, cancel/retry both work
+- Dashboard: 7/14/30-day aggregation correct; second query hits the cache
+- RAG: 3-segment recall + citation numbers; when recall is empty it clearly says "no relevant info in the knowledge base"
 
-详细设计说明见 `CLAUDE.md`（项目约定与 AI Coding 工作流）与源码注释。
+For detailed design, see `CLAUDE.md` (project conventions & AI coding workflow) and source comments.
 
 ## License
 
