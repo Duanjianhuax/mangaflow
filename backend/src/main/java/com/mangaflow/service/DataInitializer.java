@@ -50,6 +50,9 @@ public class DataInitializer implements CommandLineRunner {
     public void run(String... args) {
         if (userMapper.selectCount(null) > 0) {
             log.info("demo data exists, skip init");
+            // 重要：RAG 索引在内存中，进程重启即丢失。库里已有数据时也必须重建索引，
+            // 否则会出现「库里有知识库文档，但检索永远返回空、AI 助手答不出引用」的线上问题。
+            kbService.reindexFromDb();
             return;
         }
         log.info("initializing demo data for {}", WORKSPACE_DEMO);

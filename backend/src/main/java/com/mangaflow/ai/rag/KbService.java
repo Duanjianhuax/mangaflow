@@ -57,6 +57,25 @@ public class KbService {
         return pieces.size();
     }
 
+    /**
+     * 启动时从数据库重建内存索引。
+     * 索引是进程内数据结构（CopyOnWriteArrayList），重启即丢；库里已有文档时必须重建，
+     * 否则检索恒为空 → AI 助手永远回答“知识库里没有相关材料”。
+     * 演进方向：索引落 pgvector，就不需要启动重建这一步。
+     */
+    public synchronized int reindexFromDb() {
+        index.clear();
+        List<KbDoc> docs = kbDocMapper.selectList(null);
+        for (KbDoc doc : docs) {
+            for (String piece : split(doc.getContent())) {
+                index.add(new Chunk(doc.getId(), doc.getTitle(), piece,
+                        embeddingService.embed(doc.getTitle() + " " + piece)));
+            }
+        }
+        log.info("kb index rebuilt from db: docs={} chunks={}", docs.size(), index.size());
+        return index.size();
+    }
+
     public List<Retrieved> search(String query, int topK) {
         float[] q = embeddingService.embed(query);
         return index.stream()
