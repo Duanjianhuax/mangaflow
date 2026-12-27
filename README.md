@@ -1,5 +1,7 @@
 # MangaFlow · AI 漫剧生产与短剧投流一体化平台
 
+**在线演示：<https://mf.t8g.duanjianhua666.xyz/>** 　·　 账号 `admin` / 密码 `123456`
+
 `spring-boot` · `react` · `typescript` · `sse` · `rag` · `mcp` · `ai-agent`
 
 🔗 **在线演示**：<https://mf.t8g.duanjianhua666.xyz> ｜ 账号 `admin / 123456`
@@ -28,7 +30,11 @@
 
 ## 快速开始
 
-### 方式一：本地零依赖（推荐用来演示）
+### 方式零：直接看线上版（最快）
+
+<https://mf.t8g.duanjianhua666.xyz/> — 已部署版本，`admin / 123456` 登录，无需任何环境。
+
+### 方式一：本地零依赖（推荐用来本地调试）
 
 ```bash
 # 1. 后端（H2 内存库，启动即有演示数据）
