@@ -1,0 +1,26 @@
+# 测试专用配置：H2 内存库（每个 Spring 上下文一个独立库名）+ 内置模拟大模型
+# 目标：`mvn test` 在完全离线、不依赖 MySQL/Redis/任何大模型 Key 的情况下跑通全链路
+spring:
+  datasource:
+    url: jdbc:h2:mem:mftest-${random.uuid};MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema.sql
+
+app:
+  jwt:
+    secret: mangaflow-test-only-hs256-secret-key-do-not-use-in-prod-2026
+    expire-minutes: 60
+  cache:
+    type: local
+  ai:
+    provider: mock
+
+logging:
+  level:
+    root: WARN
+    com.mangaflow: INFO

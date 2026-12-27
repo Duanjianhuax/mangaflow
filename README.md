@@ -103,6 +103,21 @@ mangaflow/
 └── .cursor/rules/mangaflow.mdc
 ```
 
+## 自动化测试
+
+两层测试，分别守住「代码契约」和「线上可用」：
+
+| 层 | 位置 | 怎么跑 | 覆盖 |
+| --- | --- | --- | --- |
+| 接口集成测试 | `backend/src/test/java/` | `cd backend && mvn test` | 15 个用例：认证 4 / 漫剧 CRUD + 状态机 + 入参校验 4 / 角色资产 1 / 投流看板 1 / 任务中心 1 / RAG 3 / SSE 端到端 1 |
+| 线上回归 | `scripts/smoke_test.py` | `BASE=https://你的域名/api/v1 python3 scripts/smoke_test.py` | 25 项：打真实环境，连 nginx、MySQL、大模型 Key 一起验 |
+
+测试设计上的三个取舍：
+
+- **不依赖外部服务**：`application-test.yml` 用 H2 内存库 + 内置 `MockLlmClient`，`mvn test` 离线可跑，不需要 MySQL/Redis/API Key；
+- **SSE 必须用真实端口**：MockMvc 只能拿到「异步已启动」，拿不到真实分帧顺序，所以 `ScriptSseIntegrationTest` 用 `RANDOM_PORT` 起真 Tomcat 跑 HTTP 流；
+- **线上事故写成用例**：`KbIndexRebuildTest` 固化了一次真实事故——RAG 索引在进程内存、重启即丢，而初始化逻辑在「库中已有数据」时直接 return 跳过建索引，导致线上 AI 助手永远回答「知识库里没有相关材料」。用例做法是清空内存索引（等价重启）→ 再跑一次初始化 → 断言检索与引用恢复。
+
 ## 已实测通过的关键行为
 
 - 登录 → JWT → 受保护接口 401/200 正确

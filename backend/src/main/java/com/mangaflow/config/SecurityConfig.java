@@ -51,6 +51,9 @@ public class SecurityConfig {
             .headers(h -> h.frameOptions(f -> f.disable()))   // 仅为了 dev 下 h2-console
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                // 异步派发（SSE 流结束后 Tomcat 会再走一遍过滤器链）时 SecurityContext 已随线程销毁，
+                // 放行 ASYNC 派发，否则每个 SSE 请求结束都会打一条 AccessDenied 错误日志
+                .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ASYNC).permitAll()
                 .requestMatchers("/api/v1/auth/login", "/api/v1/auth/register").permitAll()
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/h2-console/**", "/actuator/health", "/actuator/prometheus").permitAll()
