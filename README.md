@@ -4,8 +4,6 @@
 
 `spring-boot` · `react` · `typescript` · `sse` · `rag` · `mcp` · `ai-agent`
 
-🔗 **在线演示**：<https://mf.t8g.duanjianhua666.xyz> ｜ 账号 `admin / 123456`
-
 面向 AIGC 短剧/漫剧团队的全栈演示项目：**AI 漫剧工业化制作 + 短剧全平台投流变现**一体化平台。
 后端 Spring Boot 3 + React 18，自带零依赖启动模式，**不装 MySQL/Redis 也能一条命令跑起来**。
 
