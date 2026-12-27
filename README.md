@@ -15,15 +15,15 @@
 A full-stack demo for AIGC short-drama / comic-drama teams: an all-in-one platform for **AI-driven comic-drama production** and **multi-platform ad buying & monetization**.
 Backend Spring Boot 3 + React 18, with a zero-dependency start mode — **runs with a single command without MySQL/Redis**.
 
-![Ad dashboard](docs/screenshots/01-dashboard.png)
+![Ad dashboard](https://ghproxy.net/https://raw.githubusercontent.com/Duanjianhuax/mangaflow/main/docs/screenshots/01-dashboard.png)
 
 | Script workbench (SSE streaming storyboard) | AI assistant (RAG with citations) |
 | --- | --- |
-| ![Workbench](docs/screenshots/02-workbench.png) | ![AI assistant](docs/screenshots/03-assistant.png) |
+| ![Workbench](https://ghproxy.net/https://raw.githubusercontent.com/Duanjianhuax/mangaflow/main/docs/screenshots/02-workbench.png) | ![AI assistant](https://ghproxy.net/https://raw.githubusercontent.com/Duanjianhuax/mangaflow/main/docs/screenshots/03-assistant.png) |
 
 | Production task center (state machine) |
 | --- |
-| ![Task center](docs/screenshots/04-tasks.png) |
+| ![Task center](https://ghproxy.net/https://raw.githubusercontent.com/Duanjianhuax/mangaflow/main/docs/screenshots/04-tasks.png) |
 
 ## Tech stack
 
