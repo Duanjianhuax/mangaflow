@@ -1,6 +1,6 @@
 # MangaFlow · AI 漫剧生产与短剧投流一体化平台
 
-[![CI](https://github.com/Duanjianhuax/manggaflow/actions/workflows/ci.yml/badge.svg)](https://github.com/Duanjianhuax/manggaflow/actions/workflows/ci.yml)
+[![CI](https://github.com/Duanjianhuax/mangaflow/actions/workflows/ci.yml/badge.svg)](https://github.com/Duanjianhuax/mangaflow/actions/workflows/ci.yml)
 ![Java](https://img.shields.io/badge/Java-17-blue)
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.2.5-6DB33F)
 ![React](https://img.shields.io/badge/React-18-61DAFB)
