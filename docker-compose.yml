@@ -9,7 +9,7 @@ services:
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_general_ci"]
     volumes:
       - mysql-data:/var/lib/mysql
-      - ../backend/src/main/resources/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./backend/src/main/resources/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pmangaflow123"]
       interval: 10s
@@ -29,7 +29,7 @@ services:
       retries: 5
 
   backend:
-    build: ../backend
+    build: ./backend
     container_name: mf-backend
     environment:
       SPRING_PROFILES_ACTIVE: prod
@@ -49,16 +49,16 @@ services:
       redis:
         condition: service_healthy
     ports:
-      - "8081:8081"
+      - "127.0.0.1:8081:8081"
     restart: unless-stopped
 
   frontend:
-    build: ../frontend
+    build: ./frontend
     container_name: mf-frontend
     depends_on:
       - backend
     ports:
-      - "8088:80"
+      - "127.0.0.1:8088:80"
     restart: unless-stopped
 
 volumes:
