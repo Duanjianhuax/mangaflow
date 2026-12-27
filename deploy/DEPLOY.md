@@ -49,7 +49,7 @@ docker exec openresty nginx -t && docker exec openresty nginx -s reload
 ## 必须注意的四点
 
 1. **不要新起 nginx 容器抢 80/443**：现有 git 站已占用，冲突会把 git 服务一起打挂。
-2. **`auth_basic off;` 不能省**：git 站那层 Basic Auth 会被继承，面试官点开只会看到 401 登录框。
+2. **`auth_basic off;` 不能省**：git 站那层 Basic Auth 会被继承，外部访客点开只会看到 401 登录框。
 3. **SSE 生成端点必须关 `proxy_buffering`**：前端 nginx 已对 `/api/v1/dramas/N/scripts/generate` 单独关缓冲；外层 Nginx 也对整站关缓冲。若改用尾斜杠 `location /api/v1/dramas/`，会让裸路径 `/api/v1/dramas` 被 301 补斜杠 → Spring Boot 3 不匹配尾斜杠 → 404。
 4. **AI 接入**：`.env` 里设 `AI_PROVIDER=openai` + `AI_BASE_URL` + `AI_API_KEY` + `AI_MODEL` 接真实模型（OpenAI 兼容网关即可）；留 mock 则走内置模拟。
 
