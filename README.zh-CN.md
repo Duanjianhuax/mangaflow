@@ -15,15 +15,15 @@
 面向 AIGC 短剧/漫剧团队的全栈演示项目：**AI 漫剧工业化制作 + 短剧全平台投流变现**一体化平台。
 后端 Spring Boot 3 + React 18，自带零依赖启动模式，**不装 MySQL/Redis 也能一条命令跑起来**。
 
-![投流看板](docs/screenshots/01-dashboard.png)
+![投流看板](https://ghproxy.net/https://raw.githubusercontent.com/Duanjianhuax/mangaflow/main/docs/screenshots/01-dashboard.png)
 
 | 剧本工作台（SSE 流式分镜） | AI 运营助手（RAG 带引用） |
 | --- | --- |
-| ![工作台](docs/screenshots/02-workbench.png) | ![AI 助手](docs/screenshots/03-assistant.png) |
+| ![工作台](https://ghproxy.net/https://raw.githubusercontent.com/Duanjianhuax/mangaflow/main/docs/screenshots/02-workbench.png) | ![AI 助手](https://ghproxy.net/https://raw.githubusercontent.com/Duanjianhuax/mangaflow/main/docs/screenshots/03-assistant.png) |
 
 | 生产任务中心（状态机） |
 | --- |
-| ![任务中心](docs/screenshots/04-tasks.png) |
+| ![任务中心](https://ghproxy.net/https://raw.githubusercontent.com/Duanjianhuax/mangaflow/main/docs/screenshots/04-tasks.png) |
 
 ## 技术栈
 
