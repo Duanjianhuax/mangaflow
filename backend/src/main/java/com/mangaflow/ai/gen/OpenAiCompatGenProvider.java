@@ -5,8 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mangaflow.config.AppProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Service;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -24,11 +22,12 @@ import java.util.Map;
  * 因此图像链路独立配置 AI_IMAGE_BASE_URL / AI_IMAGE_API_KEY，直连真实上游。
  *
  * 只用 JDK HttpClient（不引 WebFlux / Feign）。失败一律抛 GenException，错误码由 AiErrorMapper 归一。
+ *
+ * 由 {@link GenProviderConfig} 手工构造（imageProvider=openai 且 imageBaseUrl 非空时才启用），
+ * 不再用 @Service/@ConditionalOnProperty 自动装配。
  */
 @Slf4j
-@Service
 @RequiredArgsConstructor
-@ConditionalOnProperty(name = "app.ai.provider", havingValue = "openai")
 public class OpenAiCompatGenProvider implements GenProvider {
 
     private final AppProperties props;

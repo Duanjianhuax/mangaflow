@@ -30,3 +30,8 @@ app:
     api-key: ${AI_API_KEY:}
     base-url: ${AI_BASE_URL:https://ark.cn-beijing.volces.com/api/v3}
     model: ${AI_MODEL:doubao-pro-32k}
+    # 图像链路独立 provider：为空沿用 provider；显式 mock 才是「文本真、图像 mock」混合态
+    image-provider: ${AI_IMAGE_PROVIDER:}
+    image-base-url: ${AI_IMAGE_BASE_URL:}
+    image-api-key: ${AI_IMAGE_API_KEY:}
+    image-model: ${AI_IMAGE_MODEL:doubao-seedream-3-0-t2i-250415}

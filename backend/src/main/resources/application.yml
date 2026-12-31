@@ -63,6 +63,11 @@ app:
     api-key: ${AI_API_KEY:}
     model: ${AI_MODEL:doubao-pro-32k}
     temperature: 0.8
+    # 图像链路独立 provider：为空则沿用 provider。显式 mock = 「文本真、图像 mock」混合态。
+    image-provider: ${AI_IMAGE_PROVIDER:}
+    image-base-url: ${AI_IMAGE_BASE_URL:}
+    image-api-key: ${AI_IMAGE_API_KEY:}
+    image-model: ${AI_IMAGE_MODEL:doubao-seedream-3-0-t2i-250415}
   storage:
     local-dir: ${STORAGE_DIR:./data/uploads}
   cors:

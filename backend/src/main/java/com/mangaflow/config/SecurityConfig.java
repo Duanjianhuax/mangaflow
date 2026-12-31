@@ -60,6 +60,8 @@ public class SecurityConfig {
                 .requestMatchers("/uploads/**").permitAll()
                 // 本地占位图（演示模式 / 种子封面）：<img src> 不带 JWT，需匿名可读
                 .requestMatchers("/placeholders/**", "/covers/**").permitAll()
+                // 运行时链路元信息（供前端横幅判断图像是否 mock）：登录前就要能读，匿名放行
+                .requestMatchers("/api/v1/meta").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(e -> e.authenticationEntryPoint((req, res, ex) -> {
                 res.setStatus(401);
