@@ -28,6 +28,26 @@ services:
       timeout: 3s
       retries: 5
 
+  # 可观测 LLM 网关：文本链路统一经它出网（/v1/chat/completions）。
+  # 只挂 compose 内网、不映射宿主端口；mf-backend 用容器名 http://relaymeter:8080/v1 直连，
+  # 走容器间直连、不经宿主防火墙（宿主 INPUT 是 DROP）。图像链路不经网关（网关未实现 /v1/images/generations）。
+  relaymeter:
+    build: ./deploy/relaymeter
+    image: relaymeter:v0.1.0
+    container_name: mf-relaymeter
+    environment:
+      RELAYMETER_LISTEN_ADDR: ":8080"
+      RELAYMETER_ADMIN_ADDR: "127.0.0.1:9090"
+      RELAYMETER_DB_PATH: /data/relay.db
+      RELAYMETER_ENC_KEY: ${RELAYMETER_ENC_KEY:?RELAYMETER_ENC_KEY required}
+      RELAYMETER_ADMIN_TOKEN: ${RELAYMETER_ADMIN_TOKEN:?RELAYMETER_ADMIN_TOKEN required}
+      RELAYMETER_BOOTSTRAP: /data/bootstrap.yaml
+    volumes:
+      - ./data/relaymeter:/data
+    expose:
+      - "8080"
+    restart: unless-stopped
+
   backend:
     build: ./backend
     container_name: mf-backend
@@ -38,15 +58,18 @@ services:
       DB_USER: root
       DB_PASSWORD: mangaflow123
       REDIS_HOST: redis
+      # 文本链路经 relaymeter；AI_MODEL 是网关别名（chat-text），上游模型由网关映射（claude-3-haiku）
       AI_PROVIDER: ${AI_PROVIDER:-mock}
       AI_API_KEY: ${AI_API_KEY:-}
-      AI_BASE_URL: ${AI_BASE_URL:-https://ark.cn-beijing.volces.com/api/v3}
-      AI_MODEL: ${AI_MODEL:-doubao-pro-32k}
+      AI_BASE_URL: ${AI_BASE_URL:-http://relaymeter:8080/v1}
+      AI_MODEL: ${AI_MODEL:-chat-text}
       JWT_SECRET: ${JWT_SECRET:-change-me-in-prod-32-bytes-minimum-secret}
     depends_on:
       mysql:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      relaymeter:
         condition: service_healthy
     # 不映射宿主机端口：仅 compose 内网，由 mf-frontend 反代，避免撞宿主机 8081(filebrowser)
     expose:

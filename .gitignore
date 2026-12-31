@@ -19,6 +19,9 @@ dist/
 backend/data/
 data/
 
+# relaymeter 部署二进制（构建镜像用，从 llmrelay dist 拷入，不入库）
+deploy/relaymeter/relaymeter
+
 # 环境变量（含密钥）
 .env
 .env.local
