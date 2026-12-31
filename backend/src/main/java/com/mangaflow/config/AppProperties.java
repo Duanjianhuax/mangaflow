@@ -31,6 +31,15 @@ public class AppProperties {
         private String apiKey;
         private String model;
         private double temperature = 0.8;
+
+        /**
+         * 图像链路独立配置：直连真实图像上游（豆包方舟 / 即梦等）。
+         * 与文本链路分开，因为 relaymeter 尚未实现 /v1/images/generations（见 README 已知边界）。
+         * provider = mock 时忽略这些字段；provider = openai 时用于 OpenAiCompatGenProvider。
+         */
+        private String imageBaseUrl;
+        private String imageApiKey;
+        private String imageModel = "doubao-seedream-3-0-t2i-250415";
     }
 
     @Data
