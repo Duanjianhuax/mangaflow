@@ -58,6 +58,8 @@ public class SecurityConfig {
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/h2-console/**", "/actuator/health", "/actuator/prometheus").permitAll()
                 .requestMatchers("/uploads/**").permitAll()
+                // 本地占位图（演示模式 / 种子封面）：<img src> 不带 JWT，需匿名可读
+                .requestMatchers("/placeholders/**", "/covers/**").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(e -> e.authenticationEntryPoint((req, res, ex) -> {
                 res.setStatus(401);

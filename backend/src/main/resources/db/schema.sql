@@ -69,6 +69,25 @@ CREATE TABLE IF NOT EXISTS gen_task (
     finished_at DATETIME
 );
 
+-- 每次生成尝试一行，只 INSERT；finished_at 允许回填一次。失败结构化留痕，
+-- error_msg 仍保留「最近一次失败原因」以兼容既有接口与前端。
+CREATE TABLE IF NOT EXISTS gen_task_attempt (
+    id           BIGINT AUTO_INCREMENT PRIMARY KEY,
+    task_id      BIGINT       NOT NULL,
+    attempt_no   INT          NOT NULL,
+    provider     VARCHAR(48)  NOT NULL,
+    request_id   VARCHAR(64),
+    status       VARCHAR(16)  NOT NULL,
+    error_code   VARCHAR(32),
+    http_status  INT,
+    latency_ms   INT,
+    error_detail VARCHAR(512),
+    started_at   DATETIME     NOT NULL,
+    finished_at  DATETIME,
+    UNIQUE KEY uk_attempt (task_id, attempt_no),
+    KEY idx_attempt_code (error_code, started_at)
+);
+
 CREATE TABLE IF NOT EXISTS ad_campaign (
     id         BIGINT AUTO_INCREMENT PRIMARY KEY,
     drama_id   BIGINT,
