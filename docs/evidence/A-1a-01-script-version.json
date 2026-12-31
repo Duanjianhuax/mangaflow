@@ -1,0 +1,11 @@
+{
+  "source": "H2 shell: SELECT id, model, LEFT(prompt,40) p, created_at FROM script_version ORDER BY id DESC LIMIT 1;",
+  "db": "jdbc:h2:file:/tmp/mfA-evidence/gwdb (A期取证实例, AI_PROVIDER=openai 经 relaymeter)",
+  "raw_output": "id | model                   | p                                        | created_at\n1  | openai-compat:chat-text | 剧名：重生之我在顶楼签合同\n题材：都市\n画风：国漫赛璐璐\n故事梗概：被合伙人踢出 | 2026-12-31 16:42:33.477511\n(1 row, 6 ms)\n",
+  "row": {
+    "id": 1,
+    "model": "openai-compat:chat-text",
+    "prompt_prefix": "剧名：重生之我在顶楼签合同\n题材：都市\n画风：国漫赛璐璐\n故事梗概：被合伙人踢出",
+    "created_at": "2026-12-31 16:42:33.477511"
+  }
+}

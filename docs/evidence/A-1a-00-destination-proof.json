@@ -1,0 +1,17 @@
+{
+  "generated_at_local": "2026-12-31 16:59:13",
+  "purpose": "A-1a 证据：剧本确实经 relaymeter 网关出去（目的地证明）",
+  "dest_proof": {
+    "app_pid_env_AIBASEURL": "http://127.0.0.1:28091/v1",
+    "app_pid_env_AIMODEL": "chat-text",
+    "app_pid_env_AIPROVIDER": "openai",
+    "relaymeter_binary": "/root/data/disk/apps/llmrelay/dist/relaymeter-v0.1.0-linux-amd64",
+    "relaymeter_LISTEN_ADDR": "127.0.0.1:28091",
+    "relaymeter_ADMIN_ADDR": "127.0.0.1:29091",
+    "ss_listen": [
+      "LISTEN 0      4096       127.0.0.1:28091      0.0.0.0:*    users:((\"relaymeter-v0.1\",pid=3957261,fd=9))                                                                                   ",
+      "LISTEN 0      4096       127.0.0.1:29091      0.0.0.0:*    users:((\"relaymeter-v0.1\",pid=3957261,fd=11))"
+    ],
+    "closure": "AI_BASE_URL 的 host:port == relaymeter 数据面 LISTEN_ADDR，且该端口 socket owner 的二进制就是 relaymeter-v0.1.0"
+  }
+}
