@@ -80,7 +80,9 @@ mvn spring-boot:run
 > **生成链路是双链（如实说明）**：文本（剧本 / 分镜）统一经网关 `POST /v1/chat/completions`，已是打通验证过的链路。
 > 图像生成直连真实上游图像 provider（`AI_IMAGE_BASE_URL`），**不经网关**——网关当前只代理 chat completions，未实现 `/v1/images/generations`，因此图像生成直连上游 provider；文本链路统一经网关，待网关补齐图像端点后切换。
 > 每次生成尝试都落 `gen_task_attempt`（一次尝试一行，只 INSERT，`finished_at` 允许回填一次），失败统一归到 8 个错误码 `GenErrorCode`（每码带 HTTP 归类 / 是否可重试 / 用户提示），`GET /api/tasks/{id}/attempts` 与 `GET /api/tasks/{id}/diagnosis` 把时间线和诊断暴露给前端。
-> 默认 `AI_PROVIDER=mock` 时，图像链返回**本地占位图**（`/placeholders/{id}.svg`）——**零外部依赖、仍可完整演示**，界面顶部有「演示模式 · 未接真实图像模型」提示条。这只是兜底，不是目标：业务层只依赖 `GenProvider` 抽象。
+> **图像 provider 独立于文本**：`AI_IMAGE_PROVIDER` 为空则沿用 `AI_PROVIDER`；显式设 `mock` 才是「文本真、图像 mock」的混合态。判定写死、不静默回落：`AI_IMAGE_PROVIDER=openai` 却没配 `AI_IMAGE_BASE_URL` 会在**启动时 fail-fast**。前端顶部的「演示模式」横幅读后端 `GET /api/v1/meta`（返回 `textProvider/textModel/imageProvider`）来决定显隐，不再用构建期开关——否则接了真上游却忘重建前端会挂一条假横幅。
+> 默认 `AI_IMAGE_PROVIDER=mock` 时，图像链返回**本地占位图**（`/placeholders/{id}.svg`）——**零外部依赖、仍可完整演示**。这只是兜底，不是目标：业务层只依赖 `GenProvider` 抽象。
+> **`script_version.model` 是网关别名**（如 `chat-text`），不是真实上游模型名；真实上游模型由网关映射（如 `claude-3-haiku`），可在网关的 `admin/requests`、`admin/traces` 里看到对应的 `upstream_model`。
 
 | 模块 | 能力 | 关键技术点 |
 | --- | --- | --- |

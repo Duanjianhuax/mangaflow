@@ -1,0 +1,10 @@
+{
+  "source": "SELECT id, model, LEFT(prompt,40), created_at FROM script_version ORDER BY id DESC LIMIT 1（utf8mb4）",
+  "row": {
+    "id": 13,
+    "model": "openai-compat:chat-text",
+    "prompt_prefix": "剧名：重生之我在顶楼签合同\\n题材：都市\\n画风：国漫赛璐璐\\n故事梗概：被合伙人踢出",
+    "created_at": "2026-12-31 19:24:51"
+  },
+  "raw": "13\topenai-compat:chat-text\t剧名：重生之我在顶楼签合同\\n题材：都市\\n画风：国漫赛璐璐\\n故事梗概：被合伙人踢出\t2026-12-31 19:24:51"
+}

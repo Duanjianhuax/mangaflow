@@ -1,0 +1,22 @@
+{
+  "generated_at_local": "2026-12-31 19:25:30",
+  "source": "线上部署实例 mf.t8g.duanjianhua666.xyz（relaymeter 容器化后重建）",
+  "docker_ps": [
+    "mf-frontend Up 56 seconds 0.0.0.0:8390->80/tcp, [::]:8390->80/tcp",
+    "mf-backend Up About a minute (healthy) 8081/tcp",
+    "mf-relaymeter Up About a minute (healthy) 28091/tcp",
+    "mf-redis Up 3 days (healthy) 6379/tcp",
+    "mf-mysql Up 3 days (healthy) 3306/tcp, 33060/tcp"
+  ],
+  "dest_proof": {
+    "backend_env": [
+      "AI_IMAGE_PROVIDER=mock",
+      "AI_MODEL=chat-text",
+      "AI_PROVIDER=openai",
+      "AI_BASE_URL=http://relaymeter:28091/v1"
+    ],
+    "backend_dns_relaymeter": "172.25.0.4        relaymeter  relaymeter",
+    "relaymeter_container_ip": "172.25.0.4",
+    "closure": "backend AI_BASE_URL=http://relaymeter:28091/v1，relaymeter 解析到 172.25.0.4（同 mangaflow_default 网络），且 mf-relaymeter 无 ports 映射（仅 28091/tcp 内部暴露）"
+  }
+}
