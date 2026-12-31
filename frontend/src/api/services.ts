@@ -65,3 +65,13 @@ export const kbApi = {
   chat: (question: string) => http.post<any, ChatResp>('/kb/chat', { question }),
   search: (q: string, topK = 5) => http.get<any, any[]>('/kb/search', { params: { q, topK } }),
 }
+
+export interface MetaInfo {
+  textProvider: string
+  textModel: string
+  imageProvider: string
+}
+
+export const metaApi = {
+  get: () => http.get<any, MetaInfo>('/meta'),
+}

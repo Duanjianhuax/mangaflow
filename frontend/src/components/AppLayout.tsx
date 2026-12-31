@@ -7,14 +7,12 @@ import {
   PlayCircleOutlined,
   UserOutlined,
 } from '@ant-design/icons'
+import { useQuery } from '@tanstack/react-query'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { metaApi } from '../api/services'
 import { useAuthStore } from '../store/auth'
 
 const { Sider, Header, Content } = Layout
-
-// 演示模式横幅：图像链路默认走 MockGenProvider（未接真实图像上游）。
-// 部署时若配了真实图像上游，构建前设 VITE_IMAGE_DEMO=false 关掉这条常驻提示。
-const IMAGE_DEMO = import.meta.env.VITE_IMAGE_DEMO !== 'false'
 
 const MENUS = [
   { key: '/dashboard', icon: <BarChartOutlined />, label: '投流看板' },
@@ -28,6 +26,11 @@ export default function AppLayout() {
   const location = useLocation()
   const user = useAuthStore((s) => s.user)
   const logout = useAuthStore((s) => s.logout)
+
+  // 图像链路是否 mock：读后端运行时 meta（诚实表达「文本真、图像 mock」混合态），
+  // 不靠构建期 VITE_IMAGE_DEMO——否则接了真上游忘重建前端会挂假横幅。
+  const { data: meta } = useQuery({ queryKey: ['meta'], queryFn: metaApi.get, staleTime: 5 * 60_000 })
+  const imageDemo = meta?.imageProvider === 'mock'
 
   const selected = MENUS.find((m) => location.pathname.startsWith(m.key))?.key ?? '/dashboard'
 
@@ -61,7 +64,7 @@ export default function AppLayout() {
           }}
         >
           <Space size={16}>
-            {IMAGE_DEMO && (
+            {imageDemo && (
               <Tag color="orange" style={{ marginInlineEnd: 0 }}>
                 演示模式 · 未接真实图像模型
               </Tag>
