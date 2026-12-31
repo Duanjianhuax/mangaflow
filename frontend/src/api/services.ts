@@ -9,6 +9,8 @@ import type {
   LoginResp,
   PageResult,
   ScriptVersion,
+  TaskAttempt,
+  TaskDiagnosis,
   User,
 } from './types'
 
@@ -50,6 +52,8 @@ export const taskApi = {
   }) => http.post<any, GenTask[]>('/tasks', body),
   retry: (id: number) => http.post<any, void>(`/tasks/${id}/retry`),
   cancel: (id: number) => http.post<any, void>(`/tasks/${id}/cancel`),
+  attempts: (id: number) => http.get<any, TaskAttempt[]>(`/tasks/${id}/attempts`),
+  diagnosis: (id: number) => http.get<any, TaskDiagnosis>(`/tasks/${id}/diagnosis`),
 }
 
 export const adApi = {

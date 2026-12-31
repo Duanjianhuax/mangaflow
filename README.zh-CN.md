@@ -77,9 +77,10 @@ mvn spring-boot:run
 
 ## 功能地图
 
-> **生成能力的边界（如实说明）**：文生图 / 文生视频**未接真实模型**，任务执行体返回的是占位图（`picsum.photos`），用于把「批量建任务 → 状态机推进 → 失败重试 → 成本 credits」这条编排链路跑通。
-> 真实接入的位置已经预留：任务执行体与 `LlmClient` 都是 provider 层可插拔，换成即梦 / Seedance / SDXL 时只需填一个实现，另需补三件事——素材落对象存储、异步回调幂等键、单次成本入 credits 台账。
-> 之所以刻意不接：生成是按次计费 + 异步长任务，接进来会引入 Key 管理、回调、审核与重试成本，而本项目要演示的是**编排与工程约束**，不是模型效果。
+> **生成链路是双链（如实说明）**：文本（剧本 / 分镜）统一经网关 `POST /v1/chat/completions`，已是打通验证过的链路。
+> 图像生成直连真实上游图像 provider（`AI_IMAGE_BASE_URL`），**不经网关**——网关当前只代理 chat completions，未实现 `/v1/images/generations`，因此图像生成直连上游 provider；文本链路统一经网关，待网关补齐图像端点后切换。
+> 每次生成尝试都落 `gen_task_attempt`（一次尝试一行，只 INSERT，`finished_at` 允许回填一次），失败统一归到 8 个错误码 `GenErrorCode`（每码带 HTTP 归类 / 是否可重试 / 用户提示），`GET /api/tasks/{id}/attempts` 与 `GET /api/tasks/{id}/diagnosis` 把时间线和诊断暴露给前端。
+> 默认 `AI_PROVIDER=mock` 时，图像链返回**本地占位图**（`/placeholders/{id}.svg`）——**零外部依赖、仍可完整演示**，界面顶部有「演示模式 · 未接真实图像模型」提示条。这只是兜底，不是目标：业务层只依赖 `GenProvider` 抽象。
 
 | 模块 | 能力 | 关键技术点 |
 | --- | --- | --- |

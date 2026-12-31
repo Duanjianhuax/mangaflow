@@ -12,6 +12,10 @@ import { useAuthStore } from '../store/auth'
 
 const { Sider, Header, Content } = Layout
 
+// 演示模式横幅：图像链路默认走 MockGenProvider（未接真实图像上游）。
+// 部署时若配了真实图像上游，构建前设 VITE_IMAGE_DEMO=false 关掉这条常驻提示。
+const IMAGE_DEMO = import.meta.env.VITE_IMAGE_DEMO !== 'false'
+
 const MENUS = [
   { key: '/dashboard', icon: <BarChartOutlined />, label: '投流看板' },
   { key: '/dramas', icon: <ExperimentOutlined />, label: '漫剧项目' },
@@ -57,6 +61,11 @@ export default function AppLayout() {
           }}
         >
           <Space size={16}>
+            {IMAGE_DEMO && (
+              <Tag color="orange" style={{ marginInlineEnd: 0 }}>
+                演示模式 · 未接真实图像模型
+              </Tag>
+            )}
             <Tag color="blue" style={{ marginInlineEnd: 0 }}>
               {user?.role === 'ADMIN' ? '管理员' : user?.role === 'BUYER' ? '投流优化师' : '分镜制作人'}
             </Tag>

@@ -83,6 +83,27 @@ export interface GenTask {
   finishedAt?: string
 }
 
+export interface TaskAttempt {
+  attemptNo: number
+  provider?: string
+  requestId?: string
+  status: 'RUNNING' | 'SUCCEEDED' | 'FAILED'
+  errorCode?: string
+  httpStatus?: number
+  latencyMs?: number
+  startedAt?: string
+  finishedAt?: string
+}
+
+export interface TaskDiagnosis {
+  taskId: number
+  status: TaskStatus
+  errorCode?: string | null
+  hint?: string | null
+  retryable: boolean
+  lastAttemptNo?: number | null
+}
+
 export interface PageResult<T> {
   records: T[]
   total: number

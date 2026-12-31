@@ -77,9 +77,9 @@ mvn spring-boot:run
 
 ## Feature map
 
-> **Scope of generation (stated honestly)**: text-to-image / text-to-video are **not wired to real models**; the task executor returns placeholder images (`picsum.photos`) to exercise the full orchestration chain — "batch-create tasks → state machine → retries on failure → cost credits".
-> The real integration points are ready: the task executor and `LlmClient` are pluggable at the provider layer — switching to Jimeng / Seedance / SDXL means implementing one class, plus three things: store assets in object storage, idempotency keys for async callbacks, and per-call cost in the credits ledger.
-> It's deliberately left un-wired: generation is billed per call and is long-running + async, bringing in key management, callbacks, moderation and retry costs. What this project demonstrates is **orchestration and engineering constraints**, not model quality.
+> **Dual-chain generation (stated honestly)**: text (script / storyboard) goes through the gateway (`POST /v1/chat/completions`) and is a proven end-to-end path. Image generation is wired to a real upstream image provider (`AI_IMAGE_BASE_URL`) **directly, not through the gateway** — because the gateway currently only proxies chat completions and does not implement `/v1/images/generations`. Once the gateway ships that endpoint, the image chain switches over to it.
+> Every generation attempt is recorded one-row-per-attempt in `gen_task_attempt` (INSERT-only, `finished_at` backfilled once), and failures are normalized into an 8-code dictionary (`GenErrorCode`) with an HTTP class / retryable flag / hint per code. `GET /api/tasks/{id}/attempts` and `GET /api/tasks/{id}/diagnosis` expose the timeline and the diagnosis to the frontend.
+> With `AI_PROVIDER=mock` (the default) the image chain returns **local placeholder SVGs** (`/placeholders/{id}.svg`) — zero external dependency, still fully demonstrable; the UI shows a "demo mode · no real image model" banner. This is the fallback, not the target: the provider abstraction (`GenProvider`) is the only thing the business layer depends on.
 
 | Module | Capability | Key techniques |
 | --- | --- | --- |
