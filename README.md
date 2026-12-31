@@ -57,11 +57,13 @@ npm run dev
 
 Default accounts: `admin / 123456` (admin), `producer / 123456` (producer), `buyer / 123456` (ad buyer).
 
-### Option 2: Docker one-liner (MySQL + Redis + Nginx)
+### Option 2: Docker one-liner (MySQL + Redis + relaymeter + Nginx)
 
 ```bash
 docker compose up -d --build     # frontend http://localhost:8390 (backend is internal-only, /api proxied by frontend)
 ```
+
+> Prerequisite: the `relaymeter` binary is not committed (12MB build artifact). Follow **`deploy/relaymeter/README.md`** to build & drop it into `deploy/relaymeter/`, and provide `data/relaymeter/bootstrap.yaml` (contains the upstream key). Otherwise the build fails at `COPY relaymeter`. Full steps in **`deploy/DEPLOY.md`**.
 
 ### Connect a real LLM
 

@@ -57,11 +57,13 @@ npm run dev
 
 默认账号：`admin / 123456`（管理员）、`producer / 123456`（制作人）、`buyer / 123456`（投手）。
 
-### 方式二：Docker 一键起（MySQL + Redis + Nginx）
+### 方式二：Docker 一键起（MySQL + Redis + relaymeter + Nginx）
 
 ```bash
 docker compose up -d --build     # 前端 http://localhost:8390（后端仅内网，由前端反代 /api）
 ```
+
+> 前置：`relaymeter` 服务的二进制不入库（12MB 编译产物），需先按 **`deploy/relaymeter/README.md`** 把 `relaymeter` 二进制放到 `deploy/relaymeter/`，并自备 `data/relaymeter/bootstrap.yaml`（含上游 key），否则构建会在 `COPY relaymeter` 失败。完整上线步骤见 **`deploy/DEPLOY.md`**。
 
 ### 接入真实大模型
 

@@ -1,0 +1,15 @@
+{
+  "generated_at_local": "2026-12-31 19:50:00",
+  "claim": "/placeholders 与 /covers 同族端点行为一致（仅映射 *.svg，非 svg 一律 404）",
+  "like_for_like": {
+    ".svg":   {"placeholders": "200 image/svg+xml", "covers": "200 image/svg+xml", "match": true},
+    ".jpg":   {"placeholders": "404 application/json", "covers": "404 application/json", "match": true},
+    ".png":   {"placeholders": "404 application/json", "covers": "404 application/json", "match": true},
+    ".gif":   {"placeholders": "404 application/json", "covers": "404 application/json", "match": true},
+    ".txt":   {"placeholders": "404 application/json", "covers": "404 application/json", "match": true},
+    ".json":  {"placeholders": "404 application/json", "covers": "404 application/json", "match": true},
+    "(none)": {"placeholders": "404 application/json", "covers": "404 application/json", "match": true}
+  },
+  "note": "两者均在 controller 用 @GetMapping(\".../{x}.svg\") 精确映射，任意 id/name 合成 SVG；非 .svg 扩展不匹配 → 404。早期误判来自对 .svg 与 .jpg 的非同形比较。",
+  "source": "线上 https://mf.t8g.duanjianhua666.xyz 实测"
+}

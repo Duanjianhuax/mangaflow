@@ -5,7 +5,7 @@
     "app_pid_env_AIBASEURL": "http://127.0.0.1:28091/v1",
     "app_pid_env_AIMODEL": "chat-text",
     "app_pid_env_AIPROVIDER": "openai",
-    "relaymeter_binary": "/root/data/disk/apps/llmrelay/dist/relaymeter-v0.1.0-linux-amd64",
+    "relaymeter_binary": "<RELAYMETER_DIST_DIR>/relaymeter-v0.1.0-linux-amd64",
     "relaymeter_LISTEN_ADDR": "127.0.0.1:28091",
     "relaymeter_ADMIN_ADDR": "127.0.0.1:29091",
     "ss_listen": [

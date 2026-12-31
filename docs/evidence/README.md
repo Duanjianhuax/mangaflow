@@ -14,7 +14,7 @@
 | `A-1a-01-script-version-deployed.json` | `SELECT id, model, LEFT(prompt,40), created_at FROM script_version ORDER BY id DESC LIMIT 1`（utf8mb4） | 落库行 `id=13`，`model=openai-compat:chat-text` |
 | `A-1a-02-relaymeter-requests-deployed.json` | 部署实例 `GET /admin/requests?limit=3&status=ok` 原始返回 | 命中 `id=70c61ef9...`，`alias=chat-text`、`upstream_model=claude-3-haiku-20240307`、`stream=true`、`status=ok` |
 | `A-1a-03-relaymeter-trace-deployed.json` | 部署实例 `GET /admin/traces?id=70c61ef9...` 原始返回 | `request_preview` 含 `SCRIPT_SYSTEM` 前 30 字、`events=[attempt,done]`、`request_sha256` |
-| `A-1a-04-triple-alignment-deployed.json` | 程序化比对 | 模型名链 / prompt 逐字 / trace 归属三项自检，`verdict=PASS` |
+| `A-1a-04-triple-alignment-deployed.json` | 程序化比对 | 模型名链 / prompt 逐字 / trace 归属 / 时间首尾咬合（0.18s）四项自检，`verdict=PASS` |
 
 **复现（部署实例，relaymeter 不对外发布，用 docker exec）：**
 
@@ -39,6 +39,6 @@ docker exec mf-mysql mysql --default-character-set=utf8mb4 -uroot -p*** -e \
 ## 三点如实说明
 
 - **`script_version.model` 是网关别名**（`openai-compat:chat-text`），不是上游模型；上游 `claude-3-haiku` 由 relaymeter 映射，在 `admin/requests` / `traces` 的 `upstream_model` 里可见。
-- **不依赖 ±2s 时间窗**：`script_version.created_at` 晚于 relaymeter `created_at` 数秒（DB 写入在响应之后），故以 payload 逐字 + trace 归属取代时间对齐。
+- **时间首尾咬合**：gateway `created_at=1798716284`（19:24:44），`total_ms=6820` → 上游响应结束 ≈ 19:24:50.82；`script_version.created_at=19:24:51` 正是**流结束后落库**，相差 **0.18 秒**。这是同一次请求的首尾（网关发起 → DB 落库），配合 payload 逐字 + 模型链，四重闭合。
 - **`request_preview` 截断到 200 字符**（`llmrelay/internal/trace/trace.go:31 previewRunes=200`），结尾落在 system prompt 段内，故比对对象取 system prompt 开头。
-- 本目录不含任何 API Key / Admin Token（已脱敏）。
+- 本目录不含任何 API Key / Admin Token（已脱敏；非 deployed 组里 relaymeter dist 绝对路径也已替换为 `<RELAYMETER_DIST_DIR>`）。

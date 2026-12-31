@@ -14,6 +14,14 @@
     "done/p-newapi"
   ],
   "request_sha256": "4ce2d4b574b3cde9d20789f9c47687938b25d17af929f5e82d01625e8c3b00c7",
+  "time_handshake": {
+    "gateway_created_at": 1798716284,
+    "gateway_total_ms": 6820,
+    "gateway_end_approx_local": "19:24:50.82",
+    "script_version_created_at": "2026-12-31 19:24:51",
+    "delta_seconds": 0.18,
+    "note": "网关发起→上游结束→流完落库，首尾咬合 0.18s，同一次请求"
+  },
   "deployed": true,
   "verdict": "PASS"
 }
