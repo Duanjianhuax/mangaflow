@@ -48,6 +48,18 @@ public class TaskController {
         return ApiResponse.ok();
     }
 
+    @Operation(summary = "任务的全部尝试（按 attempt_no 升序）")
+    @GetMapping("/{id}/attempts")
+    public ApiResponse<List<Dtos.AttemptVO>> attempts(@PathVariable Long id) {
+        return ApiResponse.ok(taskService.attempts(id));
+    }
+
+    @Operation(summary = "失败诊断：错误码 / 中文提示 / 是否可重试")
+    @GetMapping("/{id}/diagnosis")
+    public ApiResponse<Dtos.DiagnosisVO> diagnosis(@PathVariable Long id) {
+        return ApiResponse.ok(taskService.diagnosis(id));
+    }
+
     @Operation(summary = "取消任务")
     @PostMapping("/{id}/cancel")
     public ApiResponse<Void> cancel(@PathVariable Long id) {

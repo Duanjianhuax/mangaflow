@@ -76,6 +76,17 @@ public final class Dtos {
                          Integer retryCount, String createdAt, String finishedAt) {
     }
 
+    /** 一次生成尝试的对外视图（时间线用） */
+    public record AttemptVO(Integer attemptNo, String provider, String requestId, String status,
+                            String errorCode, Integer httpStatus, Integer latencyMs,
+                            String startedAt, String finishedAt) {
+    }
+
+    /** 失败诊断：无失败时 errorCode/hint 为 null、retryable=false */
+    public record DiagnosisVO(Long taskId, String status, String errorCode, String hint,
+                              boolean retryable, Integer lastAttemptNo) {
+    }
+
     // ---------- 投流看板 ----------
     public record Kpi(BigDecimal spend, BigDecimal revenue, BigDecimal roi, long conversions,
                       BigDecimal cpa, BigDecimal ctr, BigDecimal cpm) {

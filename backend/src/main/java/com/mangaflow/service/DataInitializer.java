@@ -1,16 +1,19 @@
 package com.mangaflow.service;
 
+import com.mangaflow.ai.gen.GenErrorCode;
 import com.mangaflow.ai.rag.KbService;
 import com.mangaflow.entity.AdCampaign;
 import com.mangaflow.entity.AdDailyStat;
 import com.mangaflow.entity.CharacterAsset;
 import com.mangaflow.entity.Drama;
 import com.mangaflow.entity.GenTask;
+import com.mangaflow.entity.GenTaskAttempt;
 import com.mangaflow.entity.SysUser;
 import com.mangaflow.mapper.AdCampaignMapper;
 import com.mangaflow.mapper.AdDailyStatMapper;
 import com.mangaflow.mapper.CharacterAssetMapper;
 import com.mangaflow.mapper.DramaMapper;
+import com.mangaflow.mapper.GenTaskAttemptMapper;
 import com.mangaflow.mapper.GenTaskMapper;
 import com.mangaflow.mapper.SysUserMapper;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +44,7 @@ public class DataInitializer implements CommandLineRunner {
     private final DramaMapper dramaMapper;
     private final CharacterAssetMapper characterMapper;
     private final GenTaskMapper taskMapper;
+    private final GenTaskAttemptMapper attemptMapper;
     private final AdCampaignMapper campaignMapper;
     private final AdDailyStatMapper statMapper;
     private final PasswordEncoder passwordEncoder;
@@ -79,6 +83,8 @@ public class DataInitializer implements CommandLineRunner {
         }
         task(d1.getId(), "VIDEO", "RUNNING", "第9镜 推近至主角侧脸，雨丝划过", admin.getId());
         task(d1.getId(), "VIDEO", "FAILED", "第10镜 铁笼拳场快速摇镜", admin.getId());
+        // 一条不可重试的失败（鉴权失败）：用于演示「不可重试」灰字与 diagnosis 的 retryable=false
+        taskFailedAuth(d1.getId(), "第11镜 天台边缘风吹衣角", admin.getId());
         task(d2.getId(), "IMAGE", "PENDING", "第1镜 解剖室冷白光，器械台特写", admin.getId());
 
         // 投放计划 + 30 天 * 4 平台 的日报
@@ -155,7 +161,7 @@ public class DataInitializer implements CommandLineRunner {
         d.setStyle(style);
         d.setStatus(status);
         d.setSynopsis(synopsis);
-        d.setCoverUrl("https://picsum.photos/seed/mf" + Math.abs(title.hashCode() % 1000) + "/600/800");
+        d.setCoverUrl(placeholder("/covers/" + d.getId() + ".svg"));
         d.setEpisodeCount(12);
         d.setCreatedBy(createdBy);
         d.setCreatedAt(LocalDateTime.now().minusDays(10));
@@ -172,7 +178,7 @@ public class DataInitializer implements CommandLineRunner {
         c.setDescription(description);
         c.setPrompt("[" + d.getStyle() + "] " + name + "，" + description + "，全身立绘，干净背景");
         c.setSeed(Math.abs(name.hashCode()) % 100000);
-        c.setRefImageUrl("https://picsum.photos/seed/char" + Math.abs(name.hashCode() % 500) + "/400/400");
+        c.setRefImageUrl(placeholder("/covers/character-" + Math.abs(name.hashCode() % 500) + ".svg"));
         c.setCreatedAt(LocalDateTime.now());
         characterMapper.insert(c);
     }
@@ -185,19 +191,80 @@ public class DataInitializer implements CommandLineRunner {
         t.setStatus(status);
         t.setPrompt(prompt);
         t.setParamsJson("{\"ratio\":\"9:16\",\"steps\":30,\"style\":\"manga\"}");
-        t.setProvider("mock-provider");
+        t.setProvider("mock-gen");
         t.setCreditCost("VIDEO".equals(type) ? 5 : 1);
         t.setRetryCount(0);
         t.setCreatedBy(createdBy);
         t.setCreatedAt(LocalDateTime.now().minusMinutes(ThreadLocalRandom.current().nextInt(5, 300)));
         if ("SUCCESS".equals(status)) {
-            t.setResultUrl("https://picsum.photos/seed/mft" + ThreadLocalRandom.current().nextInt(1, 9999) + "/720/1280");
             t.setFinishedAt(LocalDateTime.now().minusMinutes(1));
         }
         if ("FAILED".equals(status)) {
-            t.setErrorMsg("上游生成服务队列超时（模拟）");
+            t.setErrorMsg(GenErrorCode.AI_UPSTREAM_5XX.hint());
             t.setFinishedAt(LocalDateTime.now().minusMinutes(2));
         }
         taskMapper.insert(t);
+        if ("SUCCESS".equals(status)) {
+            // 演示种子：给已完成任务补一条成功 attempt，结果指向本地占位图（插入后才有 id）
+            t.setResultUrl(placeholder("/placeholders/" + t.getId() + ".svg?type=" + type + "&p=seed"));
+            taskMapper.updateById(t);
+            GenTaskAttempt a = new GenTaskAttempt();
+            a.setTaskId(t.getId());
+            a.setAttemptNo(1);
+            a.setProvider("mock-gen");
+            a.setStatus("SUCCEEDED");
+            a.setHttpStatus(200);
+            a.setLatencyMs(0);
+            a.setStartedAt(t.getCreatedAt());
+            a.setFinishedAt(t.getFinishedAt());
+            attemptMapper.insert(a);
+        } else if ("FAILED".equals(status)) {
+            GenTaskAttempt a = new GenTaskAttempt();
+            a.setTaskId(t.getId());
+            a.setAttemptNo(1);
+            a.setProvider("mock-gen");
+            a.setStatus("FAILED");
+            a.setErrorCode(GenErrorCode.AI_UPSTREAM_5XX.name());
+            a.setHttpStatus(502);
+            a.setLatencyMs(0);
+            a.setStartedAt(t.getCreatedAt());
+            a.setFinishedAt(t.getFinishedAt());
+            attemptMapper.insert(a);
+        }
+    }
+
+    /** 本地占位图地址：不出外网，指向本服务 /covers 与 /placeholders 端点 */
+    private static String placeholder(String path) {
+        return path;
+    }
+
+    /** 演示用：一条因 AI_AUTH 失败、不可重试的任务，方便面试时展示「不可重试」的灰字与诊断 */
+    private void taskFailedAuth(Long dramaId, String prompt, Long createdBy) {
+        GenTask t = new GenTask();
+        t.setDramaId(dramaId);
+        t.setEpisodeNo(1);
+        t.setType("IMAGE");
+        t.setStatus("FAILED");
+        t.setPrompt(prompt);
+        t.setParamsJson("{\"ratio\":\"9:16\",\"steps\":30,\"style\":\"manga\"}");
+        t.setProvider("mock-gen");
+        t.setCreditCost(1);
+        t.setRetryCount(0);
+        t.setCreatedBy(createdBy);
+        t.setCreatedAt(LocalDateTime.now().minusMinutes(40));
+        t.setErrorMsg(GenErrorCode.AI_AUTH.hint());
+        t.setFinishedAt(LocalDateTime.now().minusMinutes(39));
+        taskMapper.insert(t);
+        GenTaskAttempt a = new GenTaskAttempt();
+        a.setTaskId(t.getId());
+        a.setAttemptNo(1);
+        a.setProvider("mock-gen");
+        a.setStatus("FAILED");
+        a.setErrorCode(GenErrorCode.AI_AUTH.name());
+        a.setHttpStatus(401);
+        a.setLatencyMs(0);
+        a.setStartedAt(t.getCreatedAt());
+        a.setFinishedAt(t.getFinishedAt());
+        attemptMapper.insert(a);
     }
 }
