@@ -48,6 +48,9 @@ public class OpenAiCompatLlmClient implements LlmClient {
             HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
             if (resp.statusCode() / 100 != 2) {
                 log.error("llm http {} body={}", resp.statusCode(), resp.body());
+                if (resp.statusCode() == 429) {
+                    throw new BizException(ResultCode.RATE_LIMIT, "演示额度已达上限（每分钟 20 次），请稍候再试");
+                }
                 throw new BizException(ResultCode.AI_ERROR, "大模型调用失败: HTTP " + resp.statusCode());
             }
             JsonNode node = objectMapper.readTree(resp.body());
@@ -67,6 +70,9 @@ public class OpenAiCompatLlmClient implements LlmClient {
             HttpResponse<java.util.stream.Stream<String>> resp =
                     http.send(req, HttpResponse.BodyHandlers.ofLines());
             if (resp.statusCode() / 100 != 2) {
+                if (resp.statusCode() == 429) {
+                    throw new BizException(ResultCode.RATE_LIMIT, "演示额度已达上限（每分钟 20 次），请稍候再试");
+                }
                 throw new BizException(ResultCode.AI_ERROR, "大模型流式调用失败: HTTP " + resp.statusCode());
             }
             resp.body().forEach(line -> {
