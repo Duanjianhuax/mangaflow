@@ -106,6 +106,7 @@ class ScriptSseIntegrationTest {
                 .header("Authorization", "Bearer " + token)
                 .header("Accept", "text/event-stream")
                 .header("Content-Type", "application/json")
+                .header("X-Idem-Key", "sse-test-" + System.nanoTime())
                 .POST(HttpRequest.BodyPublishers.ofString("{\"extraRequirement\":\"节奏再快一点\"}")));
         long cost = System.currentTimeMillis() - start;
 
@@ -115,6 +116,8 @@ class ScriptSseIntegrationTest {
         String body = sse.text();
         assertThat(body).contains("event:delta");
         assertThat(body).contains("event:done");
+        assertThat(body).contains("\"credits\"");
+        assertThat(body).contains("\"balance\"");
         assertThat(body).doesNotContain("event:error");
 
         // delta 帧数量：MockLlmClient 按 14 字符切片，剧本 JSON 至少十几帧

@@ -45,6 +45,7 @@ export interface ScriptVersion {
   prompt: string
   model: string
   tokens: number
+  tokensEstimated: boolean
   createdAt: string
 }
 

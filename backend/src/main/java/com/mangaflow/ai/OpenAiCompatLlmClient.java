@@ -64,7 +64,7 @@ public class OpenAiCompatLlmClient implements LlmClient {
     }
 
     @Override
-    public void streamChat(String systemPrompt, String userPrompt, Consumer<String> onDelta) {
+    public LlmUsage streamChat(String systemPrompt, String userPrompt, Consumer<String> onDelta) {
         HttpRequest req = buildRequest(body(systemPrompt, userPrompt, true));
         try {
             HttpResponse<java.util.stream.Stream<String>> resp =
@@ -75,6 +75,8 @@ public class OpenAiCompatLlmClient implements LlmClient {
                 }
                 throw new BizException(ResultCode.AI_ERROR, "大模型流式调用失败: HTTP " + resp.statusCode());
             }
+            // 末尾可能带一块 usage（stream_options.include_usage 开启时），单独取出
+            LlmUsage[] usage = {LlmUsage.unknown()};
             resp.body().forEach(line -> {
                 if (!line.startsWith("data:")) {
                     return;
@@ -85,6 +87,12 @@ public class OpenAiCompatLlmClient implements LlmClient {
                 }
                 try {
                     JsonNode node = objectMapper.readTree(payload);
+                    JsonNode u = node.path("usage");
+                    if (!u.isMissingNode() && !u.isNull()
+                            && u.has("prompt_tokens") && u.has("completion_tokens")) {
+                        usage[0] = new LlmUsage(u.path("prompt_tokens").asInt(),
+                                u.path("completion_tokens").asInt());
+                    }
                     String delta = node.path("choices").path(0).path("delta").path("content").asText("");
                     if (!delta.isEmpty()) {
                         onDelta.accept(delta);
@@ -93,6 +101,7 @@ public class OpenAiCompatLlmClient implements LlmClient {
                     // 单行解析失败不影响整体流
                 }
             });
+            return usage[0];
         } catch (BizException e) {
             throw e;
         } catch (Exception e) {
@@ -109,6 +118,10 @@ public class OpenAiCompatLlmClient implements LlmClient {
                 Map.of("role", "user", "content", userPrompt)));
         body.put("temperature", props.getAi().getTemperature());
         body.put("stream", stream);
+        if (stream) {
+            // 要求上游在流末返回 usage（OpenAI 兼容协议；部分兼容层会丢，此时回退估算）
+            body.put("stream_options", Map.of("include_usage", true));
+        }
         try {
             return objectMapper.writeValueAsString(body);
         } catch (Exception e) {

@@ -75,3 +75,29 @@ export interface MetaInfo {
 export const metaApi = {
   get: () => http.get<any, MetaInfo>('/meta'),
 }
+
+export interface CreditBalance {
+  balance: number
+  todaySpent: number
+  todayCalls: number
+}
+
+export interface CreditLedgerItem {
+  id: number
+  kind: 'GRANT' | 'HOLD' | 'SETTLE' | 'REFUND'
+  bizType: string
+  bizNo: string
+  delta: number
+  tokensIn: number
+  tokensOut: number
+  estimated: boolean
+  usdCost: number
+  note?: string
+  createdAt: string
+}
+
+export const creditApi = {
+  balance: () => http.get<any, CreditBalance>('/credits/balance'),
+  ledger: (params: { page?: number; size?: number }) =>
+    http.get<any, PageResult<CreditLedgerItem>>('/credits/ledger', { params }),
+}

@@ -79,7 +79,7 @@ public class MockLlmClient implements LlmClient {
 
     @Override
     @SneakyThrows
-    public void streamChat(String systemPrompt, String userPrompt, Consumer<String> onDelta) {
+    public LlmUsage streamChat(String systemPrompt, String userPrompt, Consumer<String> onDelta) {
         String full = (systemPrompt != null && systemPrompt.contains("分镜编剧"))
                 ? buildScript(userPrompt)
                 : buildAnswer(userPrompt);
@@ -90,6 +90,8 @@ public class MockLlmClient implements LlmClient {
             onDelta.accept(piece);
             Thread.sleep(25);
         }
+        // 模拟模型不产出真实 usage：返回 unknown，由调用方按内容估算并打 estimated=1
+        return LlmUsage.unknown();
     }
 
     /** 根据提示词里的题材/角色，生成 8 个分镜（确定性输出，便于演示与回归测试） */

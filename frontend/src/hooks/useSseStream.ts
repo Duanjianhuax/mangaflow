@@ -24,7 +24,7 @@ export function useSseStream() {
   }, [])
 
   const start = useCallback(
-    async (url: string, body: unknown, handlers: StreamHandlers) => {
+    async (url: string, body: unknown, handlers: StreamHandlers, idemKey?: string) => {
       const token = useAuthStore.getState().token
       const controller = new AbortController()
       abortRef.current = controller
@@ -64,6 +64,7 @@ export function useSseStream() {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            ...(idemKey ? { 'X-Idem-Key': idemKey } : {}),
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
           body: JSON.stringify(body ?? {}),

@@ -1,8 +1,9 @@
 package com.mangaflow.service;
 
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.mangaflow.ai.LlmClient;
+import com.mangaflow.ai.LlmUsage;
 import com.mangaflow.ai.PromptTemplates;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.mangaflow.cache.CacheService;
 import com.mangaflow.common.BizException;
 import com.mangaflow.common.ResultCode;
@@ -19,24 +20,27 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Service;
+import org.springframework.util.DigestUtils;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * 剧本生成：SSE 流式返回。
+ * 剧本生成：SSE 流式返回 + 积分扣费（B 期）。
  *
- * 关键设计（值得写进技术文档）：
- * 1) 请求线程只负责建流后立刻返回，真正的模型调用丢进独立线程池，避免占用 Tomcat 线程；
- * 2) 用户身份在进入异步前取出快照，因为 ThreadLocal 在新线程里是空的；
- * 3) 落库发生在流结束后，保证「用户看到的 = 存下来的」，且失败不产生脏版本；
- * 4) 用缓存做每分钟次数限制，防止前端连环点导致的大模型费用失控。
+ * 关键设计：
+ * 1) 请求线程只建流后立刻返回，模型调用丢进独立线程池；
+ * 2) 顺序定死：校验幂等 → 写 RUNNING → HOLD 预扣（失败则 402 不外呼）→ 外呼流式 → SETTLE → done 帧带 credits/balance；
+ * 3) token 只认上游 usage，拿不到才估算并打 estimated 标记（不再用 length()/2 冒充真实值）；
+ * 4) 断开 = 部分成功：按已累计 delta 估算落版本 + SETTLE（不全额退，否则白嫖半篇）。
  */
 @Slf4j
 @Service
@@ -51,24 +55,34 @@ public class ScriptService {
     private final LlmClient llmClient;
     private final CacheService cacheService;
     private final ThreadPoolTaskExecutor aiExecutor;
+    private final CreditService creditService;
+    private final GenIdempotencyService idempotencyService;
 
     public ScriptService(DramaService dramaService,
                          ScriptVersionMapper scriptVersionMapper,
                          CharacterAssetMapper characterAssetMapper,
                          LlmClient llmClient,
                          CacheService cacheService,
-                         @Qualifier("aiExecutor") ThreadPoolTaskExecutor aiExecutor) {
+                         @Qualifier("aiExecutor") ThreadPoolTaskExecutor aiExecutor,
+                         CreditService creditService,
+                         GenIdempotencyService idempotencyService) {
         this.dramaService = dramaService;
         this.scriptVersionMapper = scriptVersionMapper;
         this.characterAssetMapper = characterAssetMapper;
         this.llmClient = llmClient;
         this.cacheService = cacheService;
         this.aiExecutor = aiExecutor;
+        this.creditService = creditService;
+        this.idempotencyService = idempotencyService;
     }
 
-    public SseEmitter generate(Long dramaId, Dtos.ScriptGenReq req) {
+    public SseEmitter generate(Long dramaId, Dtos.ScriptGenReq req, String idemKey) {
         LoginUser user = UserContext.require();
         Drama drama = dramaService.require(dramaId);
+
+        if (idemKey == null || idemKey.isBlank()) {
+            throw new BizException(ResultCode.IDEM_KEY_REQUIRED, "缺少幂等键 X-Idem-Key");
+        }
 
         long used = cacheService.incr("ai:gen:" + user.getId(), 1, Duration.ofMinutes(1));
         if (used > MAX_PER_MINUTE) {
@@ -83,19 +97,68 @@ public class ScriptService {
         String userPrompt = PromptTemplates.scriptUser(drama.getTitle(), drama.getGenre(), drama.getStyle(),
                 drama.getSynopsis(), charDesc, req == null ? null : req.extraRequirement());
 
+        // 幂等键作用在「生成 + 扣费」这一层：请求体摘要取 userPrompt（含 extraRequirement）
+        String reqSha = DigestUtils.md5DigestAsHex(
+                (dramaId + "|" + (req == null ? "" : String.valueOf(req.extraRequirement())) + "|" + userPrompt)
+                        .getBytes(StandardCharsets.UTF_8));
+
         SseEmitter emitter = new SseEmitter(180_000L);
         emitter.onTimeout(() -> log.warn("sse timeout, dramaId={}", dramaId));
         emitter.onError(e -> log.warn("sse error, dramaId={}, msg={}", dramaId, e.getMessage()));
 
-        aiExecutor.execute(() -> doGenerate(emitter, drama, userPrompt, user));
+        GenIdempotencyService.Claim claim = idempotencyService.claim(idemKey, reqSha);
+        switch (claim.action()) {
+            case "CONFLICT" -> throw GenIdempotencyService.conflict();
+            case "RUNNING" -> throw GenIdempotencyService.inProgress();
+            case "REPLAY_DONE" -> {
+                // 首次已成功：不重跑模型，回放 done 帧（带首次 versionId / credits），余额已结算过
+                aiExecutor.execute(() -> replayDone(emitter, claim, user));
+                return emitter;
+            }
+            default -> {
+                // NEW：正常走
+            }
+        }
+
+        aiExecutor.execute(() -> doGenerate(emitter, drama, userPrompt, user, claim.bizNo(), idemKey));
         return emitter;
     }
 
-    private void doGenerate(SseEmitter emitter, Drama drama, String userPrompt, LoginUser user) {
+    /** 幂等命中 DONE：不发流，直接回放 done 帧后 complete（不重复扣费、不重复落版本） */
+    private void replayDone(SseEmitter emitter, GenIdempotencyService.Claim claim, LoginUser user) {
+        try {
+            ScriptVersion v = claim.versionId() == null ? null : scriptVersionMapper.selectById(claim.versionId());
+            int credits = creditService.netSpent(user.getId(), claim.bizNo());
+            int balance = creditService.balance(user.getId());
+            if (v != null) {
+                sendDone(emitter, v, credits, balance, v.getTokensEstimated() != null && v.getTokensEstimated() == 1);
+            }
+            emitter.complete();
+        } catch (Exception e) {
+            log.warn("replay done failed, bizNo={}", claim.bizNo(), e);
+            emitter.completeWithError(e);
+        }
+    }
+
+    private void doGenerate(SseEmitter emitter, Drama drama, String userPrompt, LoginUser user,
+                            String bizNo, String idemKey) {
         StringBuilder sb = new StringBuilder();
         boolean[] broken = {false};
+        int estIn = Math.max(1, userPrompt.length() / 4);
+        int holdAmount = creditService.computeHold(estIn);
+
+        // 先 HOLD 再外呼：预扣不成功绝不调用模型
         try {
-            llmClient.streamChat(PromptTemplates.SCRIPT_SYSTEM, userPrompt, delta -> {
+            creditService.hold(user.getId(), bizNo, holdAmount);
+        } catch (BizException e) {
+            idempotencyService.markFailed(idemKey, ResultCode.CREDIT_INSUFFICIENT.getCode());
+            sendError(emitter, "CREDIT_INSUFFICIENT", e.getMessage());
+            emitter.complete();
+            return;
+        }
+
+        try {
+            LlmUsage usage = llmClient.streamChat(PromptTemplates.SCRIPT_SYSTEM, userPrompt, delta -> {
                 if (broken[0]) {
                     return;
                 }
@@ -104,35 +167,80 @@ public class ScriptService {
                     emitter.send(SseEmitter.event().name("delta")
                             .data(Map.of("t", delta), MediaType.APPLICATION_JSON));
                 } catch (IOException | IllegalStateException e) {
-                    // 客户端断开：停止继续消耗模型 token
+                    // 客户端断开：停止继续消耗模型 token，但已产出的按部分结算
                     broken[0] = true;
                     log.info("client closed sse, stop streaming, dramaId={}", drama.getId());
                 }
             });
+
+            boolean estimated = usage == null || !usage.present();
+
             if (broken[0]) {
+                // 断开 = 部分成功：上游虽可能跑完全量，但我们只把已累计的 sb 交付给用户，
+                // 所以 token 必须按已累计 delta 估算（estimated=1），不能用全额 usage，否则内容与 tokens 对不上。
+                int dIn = estIn;
+                int dOut = Math.max(1, sb.length() / 2);
+                int dActual = creditService.computeActual(dIn, dOut);
+                ScriptVersion saved = saveVersion(drama, sb.toString(), userPrompt, user.getId(),
+                        dIn + dOut, true, "client_disconnected");
+                creditService.settle(user.getId(), bizNo, holdAmount, dActual, dIn, dOut,
+                        true, java.math.BigDecimal.ZERO, "client_disconnected");
+                idempotencyService.markDone(idemKey, bizNo, saved.getId());
                 emitter.complete();
                 return;
             }
-            ScriptVersion saved = saveVersion(drama, sb.toString(), userPrompt, user.getId());
-            emitter.send(SseEmitter.event().name("done").data(Map.of(
-                    "versionId", saved.getId(),
-                    "versionNo", saved.getVersionNo(),
-                    "model", saved.getModel(),
-                    "tokens", saved.getTokens()), MediaType.APPLICATION_JSON));
+
+            int tokensIn = estimated ? Math.max(1, userPrompt.length() / 4) : usage.promptTokens();
+            int tokensOut = estimated ? Math.max(1, sb.length() / 2) : usage.completionTokens();
+            int actual = creditService.computeActual(tokensIn, tokensOut);
+
+            // 成功：先落版本 + SETTLE，再发 done（结算必须在 done 之前）
+            ScriptVersion saved = saveVersion(drama, sb.toString(), userPrompt, user.getId(),
+                    tokensIn + tokensOut, estimated, null);
+            creditService.settle(user.getId(), bizNo, holdAmount, actual, tokensIn, tokensOut,
+                    estimated, java.math.BigDecimal.ZERO, null);
+            idempotencyService.markDone(idemKey, bizNo, saved.getId());
+
+            int balance = creditService.balance(user.getId());
+            sendDone(emitter, saved, actual, balance, estimated);
             emitter.complete();
         } catch (Exception e) {
-            log.error("generate script failed, dramaId={}", drama.getId(), e);
-            try {
-                emitter.send(SseEmitter.event().name("error")
-                        .data(Map.of("message", "生成失败：" + e.getMessage()), MediaType.APPLICATION_JSON));
-            } catch (Exception ignored) {
-                // 已断开则无需再通知
-            }
+            log.error("generate script failed, dramaId={}, bizNo={}", drama.getId(), bizNo, e);
+            // 失败：全额 REFUND（净额 0），落 idempotency=FAILED 允许重试
+            creditService.refund(user.getId(), bizNo, holdAmount, "gen failed: " + truncate(e.getMessage()));
+            idempotencyService.markFailed(idemKey, errorStatus(e));
+            sendError(emitter, "GEN_FAILED", "生成失败：" + e.getMessage());
             emitter.completeWithError(e);
         }
     }
 
-    private ScriptVersion saveVersion(Drama drama, String content, String prompt, Long userId) {
+    private void sendDone(SseEmitter emitter, ScriptVersion saved, int credits, int balance, boolean estimated) {
+        try {
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("versionId", saved.getId());
+            data.put("versionNo", saved.getVersionNo());
+            data.put("model", saved.getModel());
+            data.put("tokens", saved.getTokens());
+            data.put("estimated", estimated);
+            data.put("credits", credits);
+            data.put("balance", balance);
+            emitter.send(SseEmitter.event().name("done").data(data, MediaType.APPLICATION_JSON));
+        } catch (Exception e) {
+            log.warn("send done frame failed, versionId={}", saved.getId(), e);
+        }
+    }
+
+    private void sendError(SseEmitter emitter, String code, String message) {
+        try {
+            emitter.send(SseEmitter.event().name("error")
+                    .data(Map.of("code", code, "message", message), MediaType.APPLICATION_JSON));
+        } catch (Exception ignored) {
+            // 已断开则无需再通知
+        }
+    }
+
+    private ScriptVersion saveVersion(Drama drama, String content, String prompt, Long userId,
+                                      int tokens, boolean estimated, String note) {
         ScriptVersion last = scriptVersionMapper.selectOne(Wrappers.<ScriptVersion>lambdaQuery()
                 .eq(ScriptVersion::getDramaId, drama.getId())
                 .orderByDesc(ScriptVersion::getVersionNo)
@@ -143,16 +251,27 @@ public class ScriptService {
         v.setContent(content);
         v.setPrompt(prompt);
         v.setModel(llmClient.providerName());
-        v.setTokens(Math.max(1, content.length() / 2));
+        v.setTokens(Math.max(1, tokens));
+        v.setTokensEstimated(estimated ? 1 : 0);
         v.setCreatedBy(userId);
         v.setCreatedAt(LocalDateTime.now());
         scriptVersionMapper.insert(v);
 
-        // 首次生成后推进状态，形成「可讲的产品闭环」
         if ("DRAFT".equals(drama.getStatus())) {
             dramaService.updateStatus(drama.getId(), "WRITING");
         }
         return v;
+    }
+
+    private static int errorStatus(Exception e) {
+        return e instanceof BizException be ? be.getResultCode().getCode() : 500;
+    }
+
+    private static String truncate(String s) {
+        if (s == null) {
+            return null;
+        }
+        return s.length() <= 200 ? s : s.substring(0, 200);
     }
 
     public List<Dtos.ScriptVersionVO> versions(Long dramaId) {
@@ -163,6 +282,7 @@ public class ScriptService {
                 .stream()
                 .map(v -> new Dtos.ScriptVersionVO(v.getId(), v.getDramaId(), v.getVersionNo(), v.getContent(),
                         v.getPrompt(), v.getModel(), v.getTokens(),
+                        v.getTokensEstimated() != null && v.getTokensEstimated() == 1,
                         v.getCreatedAt() == null ? null : v.getCreatedAt().format(DTF)))
                 .toList();
     }

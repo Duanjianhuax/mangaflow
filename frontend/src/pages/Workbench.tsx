@@ -26,7 +26,7 @@ import {
 } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { dramaApi, scriptApi } from '../api/services'
+import { creditApi, dramaApi, scriptApi } from '../api/services'
 import type { ScriptDoc, Shot } from '../api/types'
 import { useSseStream } from '../hooks/useSseStream'
 
@@ -46,6 +46,14 @@ export default function Workbench() {
   const [charOpen, setCharOpen] = useState(false)
   const [charForm] = Form.useForm()
   const { streaming, start, stop } = useSseStream()
+
+  // 余额徽标：余额、今日消耗、今日调用次数
+  const { data: credits } = useQuery({
+    queryKey: ['credits'],
+    queryFn: creditApi.balance,
+    refetchInterval: 30_000,
+  })
+  const balance = credits?.balance ?? 0
 
   const { data: drama, isLoading: loadingDrama } = useQuery({
     queryKey: ['drama', id],
@@ -82,7 +90,19 @@ export default function Workbench() {
     }
   }, [streamText])
 
+  // 一次点击一个幂等键；同一轮重试沿用同一个 key（换 extraRequirement 时重置）
+  const idemKeyRef = useRef<string>('')
+  useEffect(() => {
+    idemKeyRef.current = ''
+  }, [extra])
+
   const generate = () => {
+    if (!idemKeyRef.current) {
+      idemKeyRef.current =
+        typeof crypto !== 'undefined' && 'randomUUID' in crypto
+          ? crypto.randomUUID()
+          : `mf-${Date.now()}-${Math.random().toString(16).slice(2)}`
+    }
     setStreamText('')
     start(
       `/api/v1/dramas/${id}/scripts/generate`,
@@ -90,12 +110,20 @@ export default function Workbench() {
       {
         onDelta: (t) => setStreamText((prev) => prev + t),
         onDone: (payload) => {
-          message.success(`第 ${payload.versionNo} 版生成完成，已自动落库`)
+          const used = typeof payload.credits === 'number' ? payload.credits : 0
+          const bal = typeof payload.balance === 'number' ? payload.balance : balance - used
+          message.success(`第 ${payload.versionNo} 版生成完成，本次消耗 ${used} 积分，余额 ${bal}`)
           qc.invalidateQueries({ queryKey: ['versions', id] })
           qc.invalidateQueries({ queryKey: ['drama', id] })
+          qc.invalidateQueries({ queryKey: ['credits'] })
+          idemKeyRef.current = '' // 成功后下一轮换新 key
         },
-        onError: (msg) => message.error(msg),
+        onError: (msg) => {
+          message.error(msg)
+          // 失败允许同 key 重试：保留 idemKeyRef.current 不清空
+        },
       },
+      idemKeyRef.current,
     )
   }
 
@@ -127,6 +155,9 @@ export default function Workbench() {
           <Tag color="purple">{STATUS_LABEL[drama.status] ?? drama.status}</Tag>
           <Tag>{drama.genre}</Tag>
           <Tag>{drama.style}</Tag>
+          <Tooltip title={`今日已消耗 ${credits?.todaySpent ?? 0} 积分 · ${credits?.todayCalls ?? 0} 次生成`}>
+            <Tag color={balance > 0 ? 'gold' : 'red'}>积分 {balance}</Tag>
+          </Tooltip>
         </div>
         <Link to="/tasks">
           <Button>生产任务</Button>
@@ -157,6 +188,12 @@ export default function Workbench() {
                 <Button danger icon={<PauseCircleOutlined />} onClick={stop}>
                   停止
                 </Button>
+              ) : balance <= 0 ? (
+                <Tooltip title={`当前 ${balance} 积分，生成需预扣积分，余额不足`}>
+                  <Button icon={<ThunderboltOutlined />} disabled>
+                    积分不足
+                  </Button>
+                </Tooltip>
               ) : (
                 <Button type="primary" icon={<ThunderboltOutlined />} onClick={generate}>
                   生成剧本
@@ -215,7 +252,7 @@ export default function Workbench() {
                   >
                     <List.Item.Meta
                       title={`v${v.versionNo} · ${v.model}`}
-                      description={`${v.createdAt} · 约 ${v.tokens} tokens`}
+                      description={`${v.createdAt} · 约 ${v.tokens} tokens${v.tokensEstimated ? '（估算）' : ''}`}
                     />
                   </List.Item>
                 )}
