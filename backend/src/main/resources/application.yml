@@ -72,3 +72,11 @@ app:
     local-dir: ${STORAGE_DIR:./data/uploads}
   cors:
     allowed-origins: http://localhost:5173,http://127.0.0.1:5173
+  # B 期：积分计费常量（全部走配置，不写死在代码里）
+  credit:
+    rate-input-per-1k: ${CREDIT_RATE_INPUT_PER_1K:2}
+    rate-output-per-1k: ${CREDIT_RATE_OUTPUT_PER_1K:6}
+    grant-on-register: ${CREDIT_GRANT_ON_REGISTER:1000}
+    min-charge: ${CREDIT_MIN_CHARGE:1}
+  script:
+    max-tokens: ${SCRIPT_MAX_TOKENS:2048}

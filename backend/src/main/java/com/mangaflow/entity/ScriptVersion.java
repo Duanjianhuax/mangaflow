@@ -21,6 +21,8 @@ public class ScriptVersion {
     private String prompt;
     private String model;
     private Integer tokens;
+    /** 1 = tokens 为估算值（上游未回 usage）；0 = 真实 usage */
+    private Integer tokensEstimated;
     private Long createdBy;
     private LocalDateTime createdAt;
 }

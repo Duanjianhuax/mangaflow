@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.mangaflow.common.BizException;
 import com.mangaflow.common.ResultCode;
 import com.mangaflow.config.AppProperties;
+import com.mangaflow.config.CreditProperties;
 import com.mangaflow.dto.Dtos;
 import com.mangaflow.entity.SysUser;
 import com.mangaflow.mapper.SysUserMapper;
@@ -23,6 +24,8 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final AppProperties props;
+    private final CreditService creditService;
+    private final CreditProperties creditProps;
 
     public Dtos.LoginResp login(Dtos.LoginReq req) {
         SysUser user = userMapper.selectOne(Wrappers.<SysUser>lambdaQuery()
@@ -51,6 +54,8 @@ public class AuthService {
         user.setWorkspaceId(1L);
         user.setCreatedAt(LocalDateTime.now());
         userMapper.insert(user);
+        // 注册赠初始积分（GRANT +1000）；biz_no 用该用户唯一标识，重复注册已被前置校验挡住
+        creditService.grant(user.getId(), creditProps.getGrantOnRegister(), "REG-" + user.getId(), "注册赠送");
         return toVO(user);
     }
 

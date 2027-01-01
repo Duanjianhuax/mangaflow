@@ -14,6 +14,7 @@ public class AppProperties {
 
     private Jwt jwt = new Jwt();
     private Ai ai = new Ai();
+    private Script script = new Script();
     private Storage storage = new Storage();
     private Cors cors = new Cors();
 
@@ -52,6 +53,12 @@ public class AppProperties {
         public String effectiveImageProvider() {
             return (imageProvider == null || imageProvider.isBlank()) ? provider : imageProvider;
         }
+    }
+
+    @Data
+    public static class Script {
+        /** 预扣估算所用的输出 token 上限（HOLD = ceil((estIn+maxTokens)/1000*rateOutput)） */
+        private int maxTokens = 2048;
     }
 
     @Data

@@ -59,7 +59,7 @@ public final class Dtos {
     }
 
     public record ScriptVersionVO(Long id, Long dramaId, Integer versionNo, String content, String prompt,
-                                  String model, Integer tokens, String createdAt) {
+                                  String model, Integer tokens, boolean tokensEstimated, String createdAt) {
     }
 
     // ---------- 生成任务 ----------
@@ -118,5 +118,14 @@ public final class Dtos {
     }
 
     public record Ref(String title, String snippet, double score) {
+    }
+
+    // ---------- 积分（B 期） ----------
+    public record CreditBalanceVO(int balance, int todaySpent, int todayCalls) {
+    }
+
+    public record CreditLedgerVO(Long id, String kind, String bizType, String bizNo, Integer delta,
+                                 Integer tokensIn, Integer tokensOut, boolean estimated,
+                                 BigDecimal usdCost, String note, String createdAt) {
     }
 }

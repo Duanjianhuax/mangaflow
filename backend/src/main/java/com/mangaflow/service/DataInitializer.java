@@ -49,11 +49,15 @@ public class DataInitializer implements CommandLineRunner {
     private final AdDailyStatMapper statMapper;
     private final PasswordEncoder passwordEncoder;
     private final KbService kbService;
+    private final CreditService creditService;
+    private final com.mangaflow.config.CreditProperties creditProps;
 
     @Override
     public void run(String... args) {
         if (userMapper.selectCount(null) > 0) {
             log.info("demo data exists, skip init");
+            // B 期：给 B 期上线前就存在的老账号补发初始积分（幂等，已有 GRANT 则跳过）
+            backfillGrants();
             // 重要：RAG 索引在内存中，进程重启即丢失。库里已有数据时也必须重建索引，
             // 否则会出现「库里有知识库文档，但检索永远返回空、AI 助手答不出引用」的线上问题。
             kbService.reindexFromDb();
@@ -141,6 +145,21 @@ public class DataInitializer implements CommandLineRunner {
         log.info("demo data ready: admin/123456");
     }
 
+    /** B 期：为已存在但无 GRANT 的老账号补发初始积分（幂等） */
+    private void backfillGrants() {
+        int n = 0;
+        for (SysUser u : userMapper.selectList(null)) {
+            if (u.getId() != null) {
+                creditService.grantIfAbsent(u.getId(), creditProps.getGrantOnRegister(),
+                        "REG-" + u.getId(), "注册赠送(回填)");
+                n++;
+            }
+        }
+        if (n > 0) {
+            log.info("credits grant backfill checked for {} existing users", n);
+        }
+    }
+
     private SysUser user(String username, String rawPassword, String nickname, String role) {
         SysUser u = new SysUser();
         u.setUsername(username);
@@ -150,6 +169,8 @@ public class DataInitializer implements CommandLineRunner {
         u.setWorkspaceId(1L);
         u.setCreatedAt(LocalDateTime.now());
         userMapper.insert(u);
+        // 演示账号同样赠初始积分，保证开箱即有余额可扣（与注册口径一致）
+        creditService.grant(u.getId(), creditProps.getGrantOnRegister(), "REG-" + u.getId(), "注册赠送(种子)");
         return u;
     }
 
